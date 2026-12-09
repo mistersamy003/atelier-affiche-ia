@@ -862,6 +862,23 @@ function drawText(g,el,b,padX){
 let covers=[];
 /* rebouchage : chaque pixel est un mélange des 4 bords de la zone, pondéré par la distance ; les bords qui touchent d'autres lettres comptent moins */
 const patchCache=new Map();
+/* efface seulement les pixels de la couleur des lettres d'origine : la photo qui passe devant le texte (visage, cheveux) reste intacte */
+function letterFill(r,ink){
+ const pf=patchFill(r);if(!pf)return null;
+ const x0=pf.x,y0=pf.y,w=pf.c.width,h=pf.c.height,key='L'+[x0,y0,w,h,ink].join();
+ if(patchCache.has(key))return patchCache.get(key);
+ const d=baseData.data,ir=parseInt(ink.slice(1,3),16),ig=parseInt(ink.slice(3,5),16),ib=parseInt(ink.slice(5,7),16);
+ let m=new Uint8Array(w*h),n=0;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const k=((y0+y)*S.W+x0+x)*4;if(Math.abs(d[k]-ir)+Math.abs(d[k+1]-ig)+Math.abs(d[k+2]-ib)<96){m[y*w+x]=1;n++}}
+ if(n<w*h*0.02){patchCache.set(key,null);return null}
+ /* élargit le masque de 2 px pour prendre l'anticrénelage des lettres */
+ for(let pass=0;pass<2;pass++){const o=m.slice();for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;if(m[i])continue;if((x>0&&m[i-1])||(x<w-1&&m[i+1])||(y>0&&m[i-w])||(y<h-1&&m[i+w]))o[i]=1}m=o}
+ const P=pf.c.getContext('2d').getImageData(0,0,w,h).data,out=new ImageData(w,h),q=out.data;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,j=i*4,k=((y0+y)*S.W+x0+x)*4;
+  if(m[i]){q[j]=P[j];q[j+1]=P[j+1];q[j+2]=P[j+2]}else{q[j]=d[k];q[j+1]=d[k+1];q[j+2]=d[k+2]}q[j+3]=255}
+ const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').putImageData(out,0,0);
+ const res={c,x:x0,y:y0};patchCache.set(key,res);return res;
+}
 function patchFill(r){
  const W=S.W,H=S.H,x0=Math.max(0,Math.floor(r.x)),y0=Math.max(0,Math.floor(r.y)),x1=Math.min(W,Math.ceil(r.x+r.w)),y1=Math.min(H,Math.ceil(r.y+r.h)),w=x1-x0,h=y1-y0;
  if(w<2||h<2||w*h>4e6)return null;
@@ -902,7 +919,7 @@ function drawCover(g,el){
  }else{
   g.save();g.filter=adjF();
   if(el.coverColor){g.fillStyle=el.coverColor;g.fillRect(r.x,r.y,r.w,r.h)}
-  else{const pf=patchFill(r);if(pf)g.drawImage(pf.c,pf.x,pf.y);else{const gr=g.createLinearGradient(0,r.y,0,r.y+r.h);gr.addColorStop(0,sampleRow(r.y-3,r.x,r.x+r.w));gr.addColorStop(1,sampleRow(r.y+r.h+3,r.x,r.x+r.w));g.fillStyle=gr;g.fillRect(r.x,r.y,r.w,r.h)}}
+  else{const pf=(el.type==='text'&&el.ink0&&letterFill(r,el.ink0))||patchFill(r);if(pf)g.drawImage(pf.c,pf.x,pf.y);else{const gr=g.createLinearGradient(0,r.y,0,r.y+r.h);gr.addColorStop(0,sampleRow(r.y-3,r.x,r.x+r.w));gr.addColorStop(1,sampleRow(r.y+r.h+3,r.x,r.x+r.w));g.fillStyle=gr;g.fillRect(r.x,r.y,r.w,r.h)}}
   g.restore();
  }
 }
@@ -1166,8 +1183,9 @@ function measureInk(bx){
  if(fill<0.05||fill>0.85||f.stroke<0.02||f.stroke>0.7||f.capH<5)return null;
  /* couleur : médiane des pixels au cœur des lettres (sans l'anticrénelage ni les bouts de photo voisins) */
  const ds=[];for(const q of f.bands)for(let y=q.t;y<q.b;y++)for(let x=q.l;x<q.r;x++)if(m[y*w+x])ds.push(dist[y*w+x]);
- const cut=med(ds.filter(v=>v>=med(ds))),CC=[[],[],[]];
- for(const q of f.bands)for(let y=q.t;y<q.b;y++)for(let x=q.l;x<q.r;x++){const i=y*w+x;if(m[i]&&dist[i]>=med(ds)&&dist[i]<=cut*1.25){const k=at(x,y);CC[0].push(d[k]);CC[1].push(d[k+1]);CC[2].push(d[k+2])}}
+ /* médiane calculée une seule fois : la recalculer pour chaque pixel figeait la page sur les grands titres */
+ const md=med(ds),cut=med(ds.filter(v=>v>=md)),CC=[[],[],[]];
+ for(const q of f.bands)for(let y=q.t;y<q.b;y++)for(let x=q.l;x<q.r;x++){const i=y*w+x;if(m[i]&&dist[i]>=md&&dist[i]<=cut*1.25){const k=at(x,y);CC[0].push(d[k]);CC[1].push(d[k+1]);CC[2].push(d[k+2])}}
  f.color="#"+CC.map(a=>(a.length?med(a):0).toString(16).padStart(2,'0')).join('');
  f.box={x:x0+f.x0,y:y0+f.y0,w:f.x1-f.x0,h:f.y1-f.y0};
  const L=f.bands.map(q=>q.l),R=f.bands.map(q=>q.r),C=f.bands.map(q=>(q.l+q.r)/2),sd=a=>{const mu=a.reduce((x,y)=>x+y,0)/a.length;return Math.sqrt(a.reduce((x,y)=>x+(y-mu)**2,0)/a.length)};
@@ -1216,7 +1234,7 @@ async function adoptStyle(el,area,text){
  const B=f.box,P=2;
  el.x=+(B.x/S.W*100).toFixed(3);el.y=+(B.y/S.H*100).toFixed(3);el.w=+(B.w/S.W*100).toFixed(3);el.h=+(B.h/S.H*100).toFixed(3);
  el.crop={x:(B.x-P)/S.W*100,y:(B.y-P)/S.H*100,w:(B.w+P*2)/S.W*100,h:(B.h+P*2)/S.H*100};
- el.color=f.color;el.align=f.align;el.ls=0;el.fit=true;el.measured=true;
+ el.color=f.color;el.ink0=f.color;el.align=f.align;el.ls=0;el.fit=true;el.measured=true;
  if(!text)el.upper=f.caps>0.7;
  loadFont(el.font,el.weight);return true;
 }
@@ -1392,7 +1410,7 @@ async function askJSON(prompt,withImage,tick,temp){
    const content=im?[{type:'text',text:prompt},{type:'image_url',image_url:{url:'data:image/jpeg;base64,'+im.b64}}]:prompt;
    res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({model,temperature:temp??0.7,messages:[{role:'user',content}],...(p==='groq'?{response_format:{type:'json_object'}}:{})})});
   }
- }catch(e){throw {code:hosted?'blocked':'network',message:'Connexion impossible au fournisseur ('+(e.message||'réseau')+').'+(p==='ollama'?(location.protocol==='file:'?' Ollama refuse les pages ouvertes comme fichier : utilisez « Lancer l\'atelier.bat ».':' Ollama est-il démarré ?'):'')}}
+ }catch(e){if(e&&e.code)throw e;throw {code:hosted?'blocked':'network',message:'Connexion impossible au fournisseur ('+(e.message||'réseau')+').'+(p==='ollama'?(location.protocol==='file:'?' Ollama refuse les pages ouvertes comme fichier : utilisez « Lancer l\'atelier.bat ».':' Ollama est-il démarré ?'):'')}}
  const j=await res.json().catch(()=>({}));
  if(!res.ok&&p==='ollama'&&/unknown model architecture|not found|try pulling/i.test(String(j.error||'')))throw {code:'http',message:`Votre Ollama ne peut pas lancer le modèle « ${model} ». Installez un modèle compatible qui lit les images, par exemple : ollama pull qwen2.5vl:3b (léger) ou qwen2.5vl:7b (si votre PC a 16 Go), puis choisissez-le dans « Modèle ».`};
  if(!res.ok)throw {code:'http',message:'Erreur '+res.status+' : '+String(j.error?.message||j.error||res.statusText).slice(0,200)};
@@ -1424,6 +1442,8 @@ function fixRoles(list){
   else if(/(\+?\d[\d .-]{7,}\d|@|www\.|https?:|\.com\b)/i.test(t))el.role='contact';
   else if(/\b\d{1,2}\s*(st|nd|rd|th|er)?\s*(jan|f[ée]v|feb|mar|avr|apr|mai|may|jui?n|jul|juil|aug|ao[uû]t|sep|oct|nov|d[ée]c)|\b\d{1,2}\s*(h\d{0,2}|pm|am)\b|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche/i.test(t))el.role='date';
   else if(/[€$₦]|fcfa|\bxof\b|\bprix\b|\d\s?f\b/i.test(t))el.role='prix';
+  /* nom de marque en tête d'affiche : court, en haut, pas le plus gros texte */
+  else if(el.y<12&&txt[0]!==el&&t.trim().split(/\s+/).length<=3&&!/\d/.test(t))el.role='logo';
   else if(txt[0]===el)el.role='titre';
   else if(txt[1]===el&&el.size>=txt[0].size*0.45)el.role='sous-titre';
   else el.role='texte';
@@ -1588,7 +1608,7 @@ const contrast=(a,b)=>{const x=relL(a),y=relL(b);return (Math.max(x,y)+0.05)/(Ma
 /* couleurs de la marque : chaque variante essaie une autre répartition, toujours lisible sur le fond réel */
 function brandColors(n){
  const C=charte.cols.map(c=>hex(c,'#ffffff')),rot=k=>C[(k+n)%3];
- const best=(bg,pref)=>{if(contrast(pref,bg)>=3)return pref;return [...C,'#ffffff','#111111'].sort((a,b)=>contrast(b,bg)-contrast(a,bg))[0]};
+ const best=(bg,pref)=>{if(contrast(pref,bg)>=3)return pref;const ok=C.filter(x=>contrast(x,bg)>=3).sort((a,b)=>contrast(b,bg)-contrast(a,bg));return ok[0]||[...C,'#ffffff','#111111'].sort((a,b)=>contrast(b,bg)-contrast(a,bg))[0]};
  let ti=0;
  for(const el of S.els){
   if(!el.visible)continue;
@@ -1718,7 +1738,7 @@ Mode "retouch" = la photo d'origine est gardée (on ne peut pas remplacer son fo
 État actuel : ${JSON.stringify({mode:S.mode,fond:S.bg,ajustements:S.adj,teinte:S.tint,elements:S.els.map(e=>({id:e.id,type:e.type,role:e.role,text:e.text,x:+e.x.toFixed(1),y:+e.y.toFixed(1),w:+e.w.toFixed(1),h:+e.h.toFixed(1),font:e.font,weight:e.weight,size:+e.size.toFixed(2),color:e.color,bg:e.bg,align:e.align,upper:e.upper,visible:e.visible}))})}
 Brief : ${JSON.stringify(brief())}. Polices disponibles : ${FONTS.join(', ')}.
 Demande de l'utilisateur : « ${t} »
-Réponds UNIQUEMENT en JSON : {"ops":[{"op":"set","id":"e1","props":{"text":"...","color":"#rrggbb"}},{"op":"add","el":{"type":"text|button|image|shape","role":"...","text":"...","x":10,"y":10,"w":40,"h":8,"color":"#rrggbb","bg":"#rrggbb","font":"Inter","weight":700,"size":4,"align":"center","r":50}},{"op":"remove","id":"e2"},{"op":"global","props":{"mode":"retouch|rebuild","bg":{"type":"solid|linear","c1":"#rrggbb","c2":"#rrggbb","angle":180},"adj":{"b":100,"c":100,"s":100,"h":0},"tint":{"color":"#rrggbb","a":0,"blend":"color|multiply|screen|overlay|soft-light|source-over"}}}],"message":"une phrase qui résume ce que tu as changé"}
+Réponds UNIQUEMENT en JSON : {"ops":[{"op":"set","id":"e1","props":{"text":"...","color":"#rrggbb"}},{"op":"add","el":{"type":"text|button|image|shape","role":"...","text":"...","x":10,"y":10,"w":40,"h":8,"color":"#rrggbb","bg":"#rrggbb","font":"Inter","weight":700,"size":4,"align":"center","r":50}},{"op":"remove","id":"e2"},{"op":"global","props":{"mode":"retouch|rebuild","bg":{"type":"solid|linear","c1":"#rrggbb","c2":"#rrggbb","angle":180},"adj":{"b":100,"c":100,"s":100,"h":0},"tint":{"color":"#rrggbb","a":0,"blend":"color|multiply|screen|overlay|soft-light|source-over"}}}],"message":"…"} — "message" = ce que tu as changé, en une phrase.
 Props autorisées pour set : ${ALLOWED.join(', ')}. N'utilise que les ops nécessaires. Pour tout texte marketing, applique la psychologie marketing honnêtement (aucun chiffre ni fait inventé).`;
 function applyOps(ops){
  let n=0;
@@ -1742,7 +1762,7 @@ async function runCmd(){
  try{
   const r=await askJSON(COMMAND(t),!!base,x=>status('#cmdStatus',x));
   const n=applyOps(r.ops);commit();syncControls();buildLayers();buildProps();render();
-  const ans=document.createElement('p');ans.textContent=(r.message?String(r.message):'Modifications appliquées.')+` (${n} changement${n>1?'s':''})`;me.after(ans);
+  const ans=document.createElement('p');ans.textContent=(cleanTxt(r.message)&&!/résume ce que tu as changé|^…$/.test(r.message)?String(r.message):'Modifications appliquées.')+` (${n} changement${n>1?'s':''})`;me.after(ans);
   status('#cmdStatus','Appliqué. Annuler pour revenir en arrière.','ok');$('#cmd').value='';
  }catch(e){status('#cmdStatus',errMsg(e),'err')}
  busy(btn,false);
