@@ -1626,19 +1626,20 @@ function snapBlob(s){
 const fileSlug=()=>(charte.nom||'affiche').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'affiche';
 $('#vDl').onclick=async()=>{if(vIdx<0)return;const b=$('#vDl');busy(b,true);try{const r=await saveFiles([{blob:await snapBlob(variants[vIdx].snap),name:`${fileSlug()}-variante-${vIdx+1}.png`}]);if(r!=='abort')status('#varStatus',`Variante ${vIdx+1} enregistrée sur l'appareil.`,'ok')}catch(e){status('#varStatus',errMsg(e),'err')}busy(b,false)};
 $('#vDlAll').onclick=async()=>{const b=$('#vDlAll');busy(b,true);try{const files=[];for(let i=0;i<variants.length;i++)files.push({blob:await snapBlob(variants[i].snap),name:`${fileSlug()}-variante-${i+1}.png`});const r=await saveFiles(files);if(r!=='abort')status('#varStatus',`${files.length} variante${files.length>1?'s':''} enregistrée${files.length>1?'s':''} sur l'appareil.`,'ok')}catch(e){status('#varStatus',errMsg(e),'err')}busy(b,false)};
-const VARIANT=(items,n,principe)=>{const c=charte,b=brief(),deja=variants.map(v=>v.titre).filter(Boolean).slice(-6);
+/* le brief de l'affiche d'exemple ne doit pas se mêler à la charte d'une vraie marque */
+const demoFree=b=>({...b,sujet:b.sujet==='Masterclass marketing digital'?'':b.sujet,cible:/^Entrepreneurs qui débutent/.test(b.cible)?'':b.cible});
+const VARIANT=(items,n,principe)=>{const c=charte,b=demoFree(brief()),deja=variants.map(v=>v.titre).filter(Boolean).slice(-6);
 return `Tu es directeur artistique et copywriter senior en psychologie marketing. Tu adaptes un template d'affiche à une marque : la mise en page reste identique, seuls les textes changent.
 Charte de la marque — Nom : ${c.nom||'non précisé'} ; Activité et détails : ${c.desc||'non précisés'} ; Slogan : ${c.slogan||'aucun'} ; Coordonnées : ${c.contact||'aucune'}.
 Brief — Sujet : ${b.sujet||'déduis-le de la charte'} ; Cible : ${b.cible||'déduis-la de la charte'} ; Objectif : ${b.objectif} ; Ton : ${b.ton} ; Faits vérifiables : ${b.faits||'aucun'}.
-Textes du template : ${JSON.stringify(items)}
+Textes à écrire (id, rôle, consigne, nombre de lignes, max = nombre maximum de caractères par ligne ; "garder" = fait à recopier tel quel) : ${JSON.stringify(items)}
 C'est la variante n°${n}. Angle imposé : ${principe}.${deja.length?` Titres déjà proposés, à ne pas reprendre : ${deja.join(' / ')}.`:''}
 Règles :
-- Réécris chaque texte pour cette marque, avec le même nombre de lignes (\\n entre les lignes) et une longueur proche de "max" sans la dépasser.
-- Rôle logo : écris le nom de la marque. Rôles contact et lieu : uniquement les coordonnées de la charte ; s'il n'y en a pas, recopie le texte actuel.
-- Rôles date et prix : uniquement des faits fournis ; sinon recopie le texte actuel.
+- Écris un texte NEUF pour chaque id, qui parle de ${c.nom||'la marque'} et de son activité, avec le même nombre de lignes (\\n entre les lignes) et une longueur proche de "max" sans la dépasser.
+- Quand un texte a "garder", recopie-le, sauf si la charte ou les faits donnent une information plus juste (coordonnées, date, prix).
 - N'invente aucun chiffre, avis, prix, garantie ni récompense. Bouton : verbe d'action à la première personne, 2 à 5 mots.
-- Si le texte actuel est en majuscules, écris en majuscules. Rédige en français.
-Réponds UNIQUEMENT avec ce JSON : {"titre":"le nouveau titre principal","pourquoi":"une phrase sur l'angle choisi","textes":[{"id":"${items[0]?.id||'e1'}","texte":"nouveau texte"}]} avec une entrée par texte du template.`};
+- Orthographe soignée, écriture normale (pas tout en majuscules). Rédige en français.
+Réponds UNIQUEMENT avec ce JSON : {"titre":"…","pourquoi":"…","textes":[{"id":"${items[0]?.id||'e1'}","texte":"…"}]} avec une entrée par id. "titre" = ton nouveau titre ; "pourquoi" = l'angle en une phrase ; chaque "texte" = le texte final à afficher, sans étiquette ni consigne.`};
 async function makeVariant(){
  const items=S.els.filter(e=>(e.type==='text'||e.type==='button')&&e.visible&&(e.t0??e.text).trim());
  if(!items.length&&!(imgs.brandlogo&&S.els.length)){status('#varStatus',base&&!S.els.length?'Lancez d\'abord « Analyser avec l\'IA » : l\'atelier doit repérer les textes du template.':'Aucun texte modifiable sur l\'affiche.','err');return}
@@ -1649,21 +1650,56 @@ async function makeVariant(){
  busy(btn,true);status('#varStatus',`Variante ${n} en cours…`);scanOn(`Variante ${n} : l'IA rédige pour ${charte.nom||'votre marque'}…`);
  try{
   for(const e of items)if(e.t0==null)e.t0=e.text;
-  const list=items.map(e=>({id:e.id,role:e.role,texte:e.t0,lignes:e.t0.split('\n').length,max:Math.max(...e.t0.split('\n').map(l=>l.length))+4}));
-  let r={textes:[]};
-  if(list.length)r=await askJSON(VARIANT(list,n,principe),false,t=>{status('#varStatus',t);scanOn(t)},0.9);
-  const arr=Array.isArray(r?.textes)?r.textes:Array.isArray(r)?r:[];
-  let k=0;
-  arr.forEach((t,i)=>{
-   let txt=String(t?.texte??t?.text??'').replace(/\\n/g,'\n').trim();if(!txt||txt.includes('|'))return;
-   const el=items.find(e=>e.id===t?.id)||(arr.length===items.length?items[i]:null);if(!el)return;
-   const caps=el.upper||(/[A-Z]/.test(el.t0)&&el.t0===el.t0.toUpperCase());if(caps)txt=txt.toUpperCase();
-   if(txt!==el.text){el.text=txt;el.dirty=true;k++}
-  });
+  const FACT=['date','prix','lieu','contact'];
+  const FONC={titre:'message principal, court et fort','sous-titre':'bénéfice concret pour la cible',accroche:'phrase qui donne envie',texte:'information utile sur l\'offre',cta:'bouton : verbe d\'action à la 1re personne',badge:'étiquette de 1 à 3 mots',logo:'nom de la marque'};
+  /* le texte publicitaire du template n'est pas envoyé : un petit modèle le recopierait. Seuls les faits (date, prix, lieu, contact) le sont. */
+  const toItem=e=>{const L=e.t0.split('\n'),o={id:e.id,role:e.role,lignes:L.length,max:Math.max(...L.map(l=>l.length))+4};if(FACT.includes(e.role))o.garder=e.t0;else o.consigne=FONC[e.role]||FONC.texte;return o};
+  /* échos de la consigne qu'un petit modèle renvoie parfois à la place d'un vrai texte */
+  const ECHO=[...Object.values(FONC),'le nouveau titre principal','nouveau texte','une phrase sur l\'angle choisi','texte final'].map(x=>String(x).toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,''));
+  const isEcho=t=>{const z=String(t||'').toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'');return !z||z.length<2||ECHO.some(e=>z===e||e.length>10&&z.includes(e))};
+  const nz=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'');
+  const esc2=t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  /* casse du template : majuscules si l'original l'était, sinon écriture normale (le nom de la marque garde sa casse) */
+  const fixCase=(el,txt)=>{
+   if(el.upper||(/[A-Z]/.test(el.t0)&&el.t0===el.t0.toUpperCase()))return txt.toUpperCase();
+   if(txt.length>3&&txt===txt.toUpperCase()&&/[A-Z]/.test(txt)){
+    txt=txt.toLowerCase().replace(/(^|[.!?]\s+|\n)(\p{L})/gu,(m,a,c)=>a+c.toUpperCase());
+    if(charte.nom)txt=txt.replace(new RegExp(esc2(charte.nom),'gi'),charte.nom);
+   }
+   return txt};
+  let k=0,r={};
+  const long=new Set();let last=false;
+  const pass=async todo=>{
+   r=await askJSON(VARIANT(todo.map(toItem),n,principe),false,t=>{status('#varStatus',t);scanOn(t)},0.9)||{};
+   const arr=Array.isArray(r.textes)?r.textes:Array.isArray(r)?r:[];
+   arr.forEach((t,i)=>{
+    let txt=String(t?.texte??t?.text??'').replace(/\\n/g,'\n').trim();if(!txt||txt.includes('|'))return;
+    const el=todo.find(e=>e.id===t?.id)||(arr.length===todo.length?todo[i]:null);if(!el)return;
+    txt=txt.replace(/^\s*\d+\s*[-.)]\s*/,'').replace(/^(bouton|titre|sous-titre|cta|badge|accroche|texte|logo|consigne|date|prix|lieu|contact)\s*[:,-]?\s*/i,'');
+    if(FACT.includes(el.role)&&nz(txt).includes(nz(el.t0)))txt=el.t0;
+    if(isEcho(txt)||/^(bouton|titre|texte|cta)$/i.test(txt)){if(!last)long.add(el.id);return}
+    if(/^\p{Lu}/u.test(el.t0))txt=txt.charAt(0).toUpperCase()+txt.slice(1);
+    txt=fixCase(el,txt);
+    if(!FACT.includes(el.role)&&nz(txt)===nz(el.t0))return;
+    /* trop long pour la place du template : on garde la première partie de phrase qui tient, sinon on redemande */
+    const lim=Math.round(toItem(el).lignes*toItem(el).max*1.15);
+    const flat=txt.replace(/\n/g,' ');
+    if(flat.length>lim){
+     const part=flat.split(/\s*[:;,.!?–—]\s+|\s+[-–—]\s+/).map(x=>x.trim()).find(x=>x.length>=3&&x.length<=lim);
+     if(part)txt=part;else if(!last){long.add(el.id);return}
+     else txt=flat.slice(0,lim).replace(/\s+\S*$/,'').replace(/\s+(de|des|du|la|le|les|et|à|au|aux|pour|avec|en|un|une|d'|l')$/i,'');
+    }
+    if(txt!==el.text){el.text=txt;el.dirty=true;k++}
+   });
+  };
+  if(items.length)await pass(items);
+  /* les petits modèles recopient parfois : on redemande une fois les textes restés identiques au template */
+  const again=items.filter(e=>long.has(e.id)||!FACT.includes(e.role)&&nz(e.text)===nz(e.t0));
+  if(again.length){last=true;const t1=r.titre;status('#varStatus',`Variante ${n} : je reprends ${again.length} texte${again.length>1?'s':''} (recopié${again.length>1?'s':''} ou trop long${again.length>1?'s':''})…`);await pass(again);r.titre=r.titre||t1}
   const logo=placeLogo();
   if(charte.colMode==='charte')brandColors(n-1);
   if(!k&&!logo&&charte.colMode!=='charte')throw {code:'http',message:'L\'IA n\'a renvoyé aucun texte utilisable. Réessayez.'};
-  const titre=String(r?.titre||items[0]?.text||'').replace(/\n/g,' ').slice(0,80);
+  const tEl=items.find(e=>e.role==='titre')||items[0],titre=String((r?.titre&&!/^[….\s]*$/.test(r.titre)&&nz(r.titre)!==nz('le nouveau titre principal')?r.titre:tEl?.text)||'').replace(/\n/g,' ').slice(0,80);
   commit();variants.push({snap:cur,titre,principe,pourquoi:cleanTxt(r?.pourquoi)});vIdx=variants.length-1;
   buildLayers();buildProps();render();buildVChips();
   status('#varStatus',`Variante ${n} (${principe}) : ${k} texte${k>1?'s':''} réécrit${k>1?'s':''}${logo?', logo placé':''}${charte.colMode==='charte'?', couleurs de la marque':''}. Rappuyez pour une autre.`,'ok');
