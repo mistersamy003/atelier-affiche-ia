@@ -390,6 +390,14 @@ button:disabled{opacity:.5;cursor:default}
 #cv{display:block;border-radius:4px;max-width:none}
 #ov{position:absolute;inset:0;touch-action:none}
 /* scan IA : un faisceau monte et descend sur l'affiche pendant que l'IA travaille */
+.stopbtn{position:fixed;left:50%;bottom:28px;z-index:60;display:flex;align-items:center;gap:8px;padding:11px 18px;border-radius:99px;border:1px solid rgba(255,255,255,.16);background:rgba(10,14,22,.86);color:#fff;font:600 14px/1 inherit;font-family:inherit;box-shadow:0 10px 30px rgba(0,0,0,.35);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);cursor:pointer;opacity:0;visibility:hidden;transform:translate(-50%,8px);transition:opacity 200ms var(--ease-out),transform 200ms var(--ease-out),visibility 0s 200ms}
+.stopbtn i{width:10px;height:10px;border-radius:2px;background:#ff6a2b}
+body.ai-on .stopbtn{opacity:1;visibility:visible;transform:translate(-50%,0);transition:opacity 200ms var(--ease-out),transform 200ms var(--ease-out),visibility 0s}
+.stopbtn:active{transform:translate(-50%,0) scale(.97)}
+.stopbtn:focus-visible{outline:2px solid #ff6a2b;outline-offset:3px}
+#saved{display:inline-flex;align-items:center;gap:5px;margin-left:8px;font-size:12px;font-weight:500;color:var(--ok);vertical-align:middle}
+#saved[hidden]{display:none}
+@media (max-width:720px){.stopbtn{bottom:calc(92px + env(safe-area-inset-bottom))}#saved{display:none}}
 .scan{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden;border-radius:4px;opacity:0;visibility:hidden;transition:opacity 260ms var(--ease-out),visibility 0s 260ms}
 .sb.scanning .scan{opacity:1;visibility:visible;transition:opacity 260ms var(--ease-out)}
 .scan::before{content:"";position:absolute;inset:0;background:radial-gradient(circle,rgba(255,255,255,.22) 1px,transparent 1.4px) 0 0/14px 14px,linear-gradient(180deg,color-mix(in srgb,var(--pri) 16%,transparent),transparent 26%,transparent 74%,color-mix(in srgb,var(--pri) 16%,transparent));box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--pri2) 70%,transparent)}
@@ -564,7 +572,7 @@ a{color:var(--sel)}
 </head>
 <body>
 <header class="top">
- <div class="brand"><div class="logo" data-i="spark"></div><div><h1>Atelier d'affiche IA</h1><p id="sampleTag">Affiche d'exemple chargée : importez la vôtre</p></div></div>
+ <div class="brand"><div class="logo" data-i="spark"></div><div><h1>Atelier d'affiche IA</h1><p><span id="sampleTag">Affiche d'exemple chargée : importez la vôtre</span><span id="saved" hidden>✓ Enregistré</span></p></div></div>
  <span class="chip net" id="net" hidden>Hors ligne</span>
  <button class="ib" id="theme" title="Thème : automatique" aria-label="Changer de thème"></button>
  <button class="ib" id="undo" title="Annuler (Ctrl+Z)" aria-label="Annuler" data-i="undo"></button>
@@ -750,6 +758,7 @@ const hosted=!!window.claude;
 /* smartphone et tablette : pas d'Ollama (il tourne sur un PC), l'IA passe par un service gratuit en ligne */
 const mobileDev=/Android|iPhone|iPad|iPod|Mobile|Silk/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 if(mobileDev)delete PROV.ollama;
+if(!hosted)delete PROV.claude;
 let sample=null,downloads=null;
 
 const cv=$('#cv'),ctx=cv.getContext('2d'),ov=$('#ov');
@@ -965,7 +974,7 @@ function syncOverlay(){
 
 /* ---------- historique ---------- */
 const snap=()=>JSON.stringify(S);
-function commit(){if(cur)hist.push(cur);if(hist.length>80)hist.shift();fut=[];cur=snap();updUndo()}
+function commit(){if(cur)hist.push(cur);if(hist.length>80)hist.shift();fut=[];cur=snap();updUndo();autosave()}
 function restore(s){S=JSON.parse(s);if(!S.els.find(e=>e.id===sel))sel=null;syncControls();buildLayers();buildProps();render()}
 function updUndo(){$('#undo').disabled=!hist.length;$('#redo').disabled=!fut.length}
 function undo(){if(!hist.length)return;fut.push(cur);cur=hist.pop();restore(cur);updUndo()}
@@ -1329,7 +1338,7 @@ tabsEl.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(
 tabsEl.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&e.detail===0)tab(b.dataset.tab)});
 
 /* ---------- fournisseur IA ---------- */
-let cfg=store.get('atelier.ai',{prov:hosted?'claude':'gemini',models:{},keys:{}});
+let cfg=store.get('atelier.ai',{prov:hosted?'claude':(PROV.ollama&&!mobileDev&&/^(localhost|127\.)/.test(location.hostname)?'ollama':'gemini'),models:{},keys:{}});
 if(!PROV[cfg.prov])cfg.prov=hosted?'claude':'gemini';
 function buildProv(){
  $('#prov').innerHTML=Object.entries(PROV).map(([k,p])=>`<option value="${k}"${k===cfg.prov?' selected':''}>${p.label}${hosted&&k!=='claude'?' (version locale)':''}${!hosted&&k==='claude'?' (version en ligne)':''}</option>`).join('');
@@ -1342,7 +1351,6 @@ function buildProv(){
  let note=esc(p.note);
  if(p.url)note+=` <a href="${p.url}" target="_blank" rel="noopener">Obtenir une clé</a>.`;
  if(hosted&&cfg.prov!=='claude')note+=' Les pages hébergées sur claude.ai ne peuvent pas joindre d\'autres sites : ouvrez ce fichier en local dans votre navigateur.';
- if(!hosted&&cfg.prov==='claude')note+=' Ici, la page est ouverte hors de claude.ai : choisissez un autre fournisseur.';
  if(mobileDev&&!hosted)note+=' Sur smartphone et tablette, l\'IA passe par ce service gratuit en ligne : la clé se colle une fois et reste sur l\'appareil.';
  $('#provNote').innerHTML=note;
  $('#mlist').innerHTML='';
@@ -1359,7 +1367,7 @@ async function detectOllama(){
   $('#mlist').innerHTML=models.map(m=>`<option value="${esc(m.name)}">`).join('');
   if(vis.length&&!vis.some(m=>m.name===cfg.models.ollama)){cfg.models.ollama=vis[0].name;store.set('atelier.ai',cfg);$('#model').value=vis[0].name}
   const p=document.createElement('span');p.textContent=` Ollama répond : ${models.length} modèle${models.length>1?'s':''}, dont ${vis.length} qui li${vis.length>1?'sent':'t'} les images.`+(vis.length?'':' Installez-en un : « ollama pull qwen2.5vl:3b ».')+((navigator.deviceMemory||8)<=8?' Avec 8 Go de mémoire ou moins, préférez un modèle léger (qwen2.5vl:3b, gemma3:4b) : un modèle 7b peut prendre des heures.':'');n.append(p);
- }catch(e){const p=document.createElement('span');p.textContent=' Ollama ne répond pas à cette adresse.';n.append(p)}
+ }catch(e){const p=document.createElement('span');p.textContent=' Ollama ne répond pas à cette adresse.'+(location.protocol==='https:'&&!/^(localhost|127\.)/.test(location.hostname)?' Depuis la version en ligne, Ollama doit autoriser ce site : dans PowerShell, lancez setx OLLAMA_ORIGINS "'+location.origin+'" puis quittez et rouvrez Ollama (et acceptez l\'accès au réseau local si le navigateur le demande).':'');n.append(p)}
 }
 $('#prov').onchange=()=>{cfg.prov=$('#prov').value;store.set('atelier.ai',cfg);buildProv()};
 $('#model').onchange=()=>{cfg.models[cfg.prov]=$('#model').value.trim();store.set('atelier.ai',cfg)};
@@ -1381,7 +1389,18 @@ function parseJSON(t){
 }
 const CODES={offline:mobileDev?'Vous êtes hors ligne. L\'édition et l\'export fonctionnent ; l\'IA reviendra avec la connexion.':'Vous êtes hors ligne. L\'édition fonctionne ; pour l\'IA, choisissez « Ollama (local) » dans « Moteur d\'IA ».',not_granted:'Accès à Claude refusé pour cette page. Rechargez-la et acceptez la demande.',rate_limited:'Trop de demandes ou limite d\'usage atteinte. Réessayez dans un moment.',refused:'L\'IA a refusé cette demande. Reformulez-la.',invalid_json:'Réponse illisible de l\'IA. Réessayez.',images_unavailable:'Cette vue ne peut pas envoyer d\'image à Claude.',sampling_disabled:'Claude n\'est pas disponible pour ce compte.',session_expired:'Session expirée : reconnectez-vous à Claude.',blocked:'Ce fournisseur est bloqué dans la version hébergée. Choisissez Claude, ou ouvrez le fichier en local.',nokey:'Ajoutez votre clé API gratuite dans « Moteur d\'IA ».',noclaude:'Claude n\'est pas disponible ici : choisissez un autre fournisseur dans « Moteur d\'IA ».'};
 const errMsg=e=>CODES[e?.code]||e?.message||'Erreur inattendue. Réessayez.';
+let aiCtl=null;
+CODES.stopped='Arrêté. Relancez quand vous voulez.';
 async function askJSON(prompt,withImage,tick,temp){
+ const ctl=new AbortController();aiCtl=ctl;document.body.classList.add('ai-on');
+ const stop=new Promise((_,rej)=>ctl.signal.addEventListener('abort',()=>rej({code:'stopped'})));
+ try{return await Promise.race([askJSON0(prompt,withImage,tick,temp,ctl.signal),stop])}
+ catch(e){if(ctl.signal.aborted)throw {code:'stopped'};throw e}
+ finally{if(aiCtl===ctl){aiCtl=null;document.body.classList.remove('ai-on')}}
+}
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#aiStop')&&aiCtl)aiCtl.abort()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&aiCtl)aiCtl.abort()});
+async function askJSON0(prompt,withImage,tick,temp,signal){
  const p=cfg.prov,model=(cfg.models[p]??PROV[p].model)||PROV[p].model,key=cfg.keys[p]??'';
  /* Ollama tourne souvent sur le processeur : une image plus petite divise le temps d'analyse */
  const im=withImage&&base?await aiImage(p==='ollama'?640:1280):null;
@@ -1394,9 +1413,12 @@ async function askJSON(prompt,withImage,tick,temp){
  let res;
  try{
   if(p==='gemini'){
-   res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{parts:[{text:prompt},...(im?[{inline_data:{mime_type:'image/jpeg',data:im.b64}}]:[])]}],generationConfig:{response_mime_type:'application/json',temperature:temp??0.7}})});
+   res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:'POST',signal,headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{parts:[{text:prompt},...(im?[{inline_data:{mime_type:'image/jpeg',data:im.b64}}]:[])]}],generationConfig:{response_mime_type:'application/json',temperature:temp??0.7}})});
   }else if(p==='ollama'){
-   res=await fetch((key||'http://localhost:11434').replace(/\/$/,'')+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model,stream:true,format:'json',keep_alive:'30m',options:{num_ctx:6144,temperature:temp??0.2},messages:[{role:'user',content:prompt,...(im?{images:[im.b64]}:{})}]})});
+   const send=ctx=>fetch((key||'http://localhost:11434').replace(/\/$/,'')+'/api/chat',{method:'POST',signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({model,stream:true,format:'json',keep_alive:'30m',options:{num_ctx:ctx,temperature:temp??0.2},messages:[{role:'user',content:prompt,...(im?{images:[im.b64]}:{})}]})});
+   res=await send(8192);
+   /* demande plus longue que la mémoire de travail du modèle : on la double une fois au lieu d'échouer */
+   if(res.status===400&&/context/i.test(await res.clone().text().catch(()=>'')))res=await send(16384);
    /* réponse lue au fil de l'eau : on montre la progression, l'IA locale peut prendre plusieurs minutes */
    if(res.ok&&res.body){
     const rd=res.body.getReader(),dec=new TextDecoder();let buf='',out='',t0=Date.now();
@@ -1408,16 +1430,16 @@ async function askJSON(prompt,withImage,tick,temp){
   }else{
    const url=p==='groq'?'https://api.groq.com/openai/v1/chat/completions':'https://openrouter.ai/api/v1/chat/completions';
    const content=im?[{type:'text',text:prompt},{type:'image_url',image_url:{url:'data:image/jpeg;base64,'+im.b64}}]:prompt;
-   res=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({model,temperature:temp??0.7,messages:[{role:'user',content}],...(p==='groq'?{response_format:{type:'json_object'}}:{})})});
+   res=await fetch(url,{method:'POST',signal,headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},body:JSON.stringify({model,temperature:temp??0.7,messages:[{role:'user',content}],...(p==='groq'?{response_format:{type:'json_object'}}:{})})});
   }
- }catch(e){if(e&&e.code)throw e;throw {code:hosted?'blocked':'network',message:'Connexion impossible au fournisseur ('+(e.message||'réseau')+').'+(p==='ollama'?(location.protocol==='file:'?' Ollama refuse les pages ouvertes comme fichier : utilisez « Lancer l\'atelier.bat ».':' Ollama est-il démarré ?'):'')}}
+ }catch(e){if(e&&e.code)throw e;if(signal?.aborted)throw {code:'stopped'};throw {code:hosted?'blocked':'network',message:'Connexion impossible au fournisseur ('+(e.message||'réseau')+').'+(p==='ollama'?(location.protocol==='file:'?' Ollama refuse les pages ouvertes comme fichier : utilisez « Lancer l\'atelier.bat ».':' Ollama est-il démarré ?'+(location.protocol==='https:'&&!/^(localhost|127\.)/.test(location.hostname)?' Depuis la version en ligne, Ollama doit autoriser ce site : dans PowerShell, lancez setx OLLAMA_ORIGINS "'+location.origin+'" puis quittez et rouvrez Ollama (et acceptez l\'accès au réseau local si le navigateur le demande).':'')):'')}}
  const j=await res.json().catch(()=>({}));
  if(!res.ok&&p==='ollama'&&/unknown model architecture|not found|try pulling/i.test(String(j.error||'')))throw {code:'http',message:`Votre Ollama ne peut pas lancer le modèle « ${model} ». Installez un modèle compatible qui lit les images, par exemple : ollama pull qwen2.5vl:3b (léger) ou qwen2.5vl:7b (si votre PC a 16 Go), puis choisissez-le dans « Modèle ».`};
  if(!res.ok)throw {code:'http',message:'Erreur '+res.status+' : '+String(j.error?.message||j.error||res.statusText).slice(0,200)};
  const txt=p==='gemini'?(j.candidates?.[0]?.content?.parts||[]).map(x=>x.text||'').join(''):p==='ollama'?j.message?.content:j.choices?.[0]?.message?.content;
  return parseJSON(txt);
 }
-function status(id,msg,kind){const n=$(id);n.textContent=msg;n.className='status'+(kind?' '+kind:'')}
+function status(id,msg,kind){const n=$(id);n.setAttribute('role',kind==='err'?'alert':'status');n.textContent=msg;n.className='status'+(kind?' '+kind:'')}
 
 /* ---------- analyse ---------- */
 const brief=()=>({sujet:$('#b-sujet').value.trim(),cible:$('#b-cible').value.trim(),objectif:$('#b-obj').value,ton:$('#b-ton').value,faits:$('#b-faits').value.trim()});
@@ -1539,11 +1561,13 @@ async function suggest(only){
   /* on écarte les variantes qui recopient le texte actuel ou se répètent */
   const nz=t=>String(t||'').toLowerCase().replace(/[^a-z0-9à-ÿ]+/g,'');
   const now=new Set(S.els.map(e=>nz(e.text)));
-  const keep=v=>v&&nz(v.texte)&&!now.has(nz(v.texte))&&!/\|/.test(v.texte);
+  /* un petit modèle écrit parfois une consigne (« Utilisez l'ancrage pour… ») au lieu d'un texte d'affiche */
+  const meta=t=>/^(utilise|utilisez|ajoute|ajoutez|mets|mettez|cr[ée]e|cr[ée]ez|emploie|employez|applique|appliquez|insiste|insistez|montre|montrez)\b/i.test(t)&&/(ancrage|effet|biais|principe|zeigarnik|preuve sociale|raret[ée]|urgence|cadrage|aversion|autorit[ée]|r[ée]ciprocit[ée]|hi[ée]rarchie|accroche|bouton|texte)/i.test(t);
+  const keep=v=>v&&nz(v.texte)&&!now.has(nz(v.texte))&&!/\|/.test(v.texte)&&!meta(String(v.texte).trim());
   r.suggestions=r.suggestions.map(x=>{const seen=new Set();return {...x,variantes:(Array.isArray(x.variantes)?x.variantes:[]).filter(v=>keep(v)&&!seen.has(nz(v.texte))&&seen.add(nz(v.texte)))}}).filter(x=>x.variantes.length);
   r.idees=(Array.isArray(r.idees)?r.idees:[]).filter(keep);
   r.conseils=(Array.isArray(r.conseils)?r.conseils:[]).map(cleanTxt).filter(Boolean);
-  if(!r.suggestions.length&&!r.idees.length)throw {code:'http',message:'L\'IA n\'a proposé que les textes déjà présents. Précisez le sujet et la cible dans le brief, puis réessayez.'};
+  if(!r.suggestions.length&&!r.idees.length)throw {code:'http',message:'L\'IA n\'a proposé que des textes déjà présents ou des consignes au lieu de textes. Précisez le sujet et la cible dans le brief, puis réessayez'+(cfg.prov==='ollama'?' ; avec un petit modèle local, Gemini (clé gratuite) écrit nettement mieux.':'.')};
   if(only&&sugData){const keep=(sugData.suggestions||[]).filter(s=>s.id!==only);r.suggestions=[...keep,...r.suggestions];r.idees=r.idees?.length?r.idees:sugData.idees;r.conseils=r.conseils?.length?r.conseils:sugData.conseils}
   sugData=r;buildSug();status('#sugStatus','Cliquez une variante pour l\'appliquer sur l\'affiche.','ok');
  }catch(e){status('#sugStatus',errMsg(e),'err')}
@@ -1552,7 +1576,7 @@ async function suggest(only){
 $('#sugAll').onclick=()=>suggest(null);
 $('#sugOne').onclick=()=>suggest(sel);
 const vbtn=(v,id)=>`<button class="vr" data-id="${esc(id||'')}" data-t="${esc(v.texte)}"><b>${esc(v.texte)}</b><span class="pp">${esc(v.principe)}</span><span class="why">${esc(v.pourquoi)}</span></button>`;
-function buildSug(){
+function buildSug(){autosave();
  const O=$('#sugOut');let n=0;
  if(!sugData){O.innerHTML='<p class="empty" style="margin-top:10px">Aucune suggestion pour l\'instant.</p>';$('#nSug').textContent='';moveSeg(tabsEl);return}
  const groups=(sugData.suggestions||[]).map(s=>{const el=S.els.find(e=>e.id===s.id);if(!el)return '';n+=(s.variantes||[]).length;return `<div class="sg"><h3>${esc(el.role)}</h3><div class="cur">Actuel : ${esc(el.text)}</div>${(s.variantes||[]).map(v=>vbtn(v,el.id)).join('')}</div>`}).join('');
@@ -1631,7 +1655,7 @@ function buildVChips(){
 }
 function goVariant(i){
  const s=i<0?variants.orig:variants[i]?.snap;if(!s||i===vIdx&&cur===s)return;
- vIdx=i;hist.push(cur);fut=[];cur=s;restore(cur);updUndo();buildVChips();
+ vIdx=i;hist.push(cur);fut=[];cur=s;restore(cur);updUndo();buildVChips();autosave();
  status('#varStatus',i<0?'Template d\'origine. Les flèches passent d\'une version à l\'autre.':`Variante ${i+1} sur ${variants.length} : ${variants[i].principe||''}`,'ok');
 }
 $('#vchips').onclick=e=>{const b=e.target.closest('button');if(b)goVariant(+b.dataset.v)};
@@ -1774,7 +1798,7 @@ $('#cmd').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaK
 function loadImg(f){return new Promise((res,rej)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=u})}
 async function useFile(f){
  if(!f||!/^image\//.test(f.type))return;
- try{const img=await loadImg(f);setBase(img,img.naturalWidth,img.naturalHeight);
+ try{const img=await loadImg(f);setBase(img,img.naturalWidth,img.naturalHeight);userWork=true;baseBlob=null;for(const k in imgBlobs)delete imgBlobs[k];
   S.els=[];S.an=null;S.mode='retouch';S.adj={b:100,c:100,s:100,h:0};S.tint.a=0;sel=null;sugData=null;
   /* le brief de l'affiche d'exemple ne doit pas se mélanger à la nouvelle image */
   if($('#b-sujet').value==='Masterclass marketing digital'){$('#b-sujet').value='';if(/^Entrepreneurs qui débutent/.test($('#b-cible').value))$('#b-cible').value='';store.set('atelier.brief',brief())}
@@ -1833,6 +1857,42 @@ function demoScene(g,W,H){
  g.restore();
  g.strokeStyle='#dff1f7';g.lineWidth=6;g.beginPath();g.arc(cx,cy,r+22,-2.4,-0.3);g.stroke();
 }
+/* ---------- enregistrement automatique : l'affiche, les calques et les variantes survivent à un rechargement ou à la fermeture de l'appli ---------- */
+const IDB={db:null,
+ open(){if(this.db)return Promise.resolve(this.db);return new Promise((res,rej)=>{try{const r=indexedDB.open('atelier-affiche',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(this.db=r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})},
+ async get(k){const db=await this.open();return new Promise(r=>{const q=db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)})},
+ async set(k,v){const db=await this.open();return new Promise((r,j)=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>r(true);t.onerror=()=>j(t.error)})},
+ async del(k){const db=await this.open();return new Promise(r=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').delete(k);t.oncomplete=()=>r(true);t.onerror=()=>r(false)})}};
+let saveT=0,userWork=false,baseBlob=null;const imgBlobs={};
+const toBlob=(src,type='image/png',q)=>{const c=document.createElement('canvas');c.width=src.naturalWidth||src.width;c.height=src.naturalHeight||src.height;c.getContext('2d').drawImage(src,0,0);return new Promise(r=>c.toBlob(r,type,q))};
+function autosave(){if(!userWork)return;clearTimeout(saveT);saveT=setTimeout(saveNow,700)}
+async function saveNow(){
+ try{
+  if(!baseBlob)baseBlob=await toBlob(base,'image/jpeg',0.92);
+  const used=new Set();const scan=s=>{try{for(const e of JSON.parse(s).els)if(e.src&&e.src!=='brandlogo')used.add(e.src)}catch(e){}};
+  scan(cur);variants.forEach(v=>scan(v.snap));if(variants.orig)scan(variants.orig);
+  for(const id of used)if(!imgBlobs[id]&&imgs[id])imgBlobs[id]=await toBlob(imgs[id]);
+  const pics={};for(const id of used)if(imgBlobs[id])pics[id]=imgBlobs[id];
+  await IDB.set('session',{v:1,t:Date.now(),base:baseBlob,S:cur,variants:variants.map(v=>({snap:v.snap,titre:v.titre,principe:v.principe})),orig:variants.orig||null,vIdx,sug:sugData,pics});
+  $('#saved').hidden=false;$('#saved').title='Enregistré automatiquement à '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+ }catch(e){/* stockage plein ou indisponible : l'atelier continue sans enregistrer */}
+}
+async function restoreSession(){
+ try{
+  const s=await IDB.get('session');if(!s||!s.base||!s.S)return false;
+  const img=await loadImg(s.base);setBase(img,img.naturalWidth,img.naturalHeight);baseBlob=s.base;
+  for(const id in s.pics||{}){imgBlobs[id]=s.pics[id];imgs[id]=await loadImg(s.pics[id])}
+  S=JSON.parse(s.S);cur=s.S;hist=[];fut=[];sel=null;
+  variants=(s.variants||[]).map(v=>({...v}));if(s.orig)variants.orig=s.orig;vIdx=variants.length?(s.vIdx??-1):-1;sugData=s.sug||null;
+  userWork=true;
+  [...new Set(S.els.map(e=>e.font))].forEach(f=>loadFont(f,700));
+  $('#sampleTag').textContent=S.els.length?`${S.els.length} éléments · travail repris`:'Travail repris : lancez l\'analyse';
+  updUndo();syncControls();buildLayers();buildProps();buildAnalysis();buildSug();buildVChips();render();moveSeg(tabsEl);
+  $('#saved').hidden=false;$('#saved').title='Travail du '+new Date(s.t).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})+' repris automatiquement';
+  status('#anStatus','Votre dernier travail a été repris. Importez une autre image pour recommencer.','ok');
+  return true;
+ }catch(e){return false}
+}
 async function boot(){
  const fl=document.fonts?Promise.all(['Anton','Inter','Space Grotesk'].map(f=>document.fonts.load(`700 40px "${f}"`))).catch(()=>{}):Promise.resolve();
  await Promise.race([fl,new Promise(r=>setTimeout(r,2500))]);
@@ -1854,7 +1914,9 @@ async function boot(){
  if(b?.objectif)$('#b-obj').value=b.objectif;if(b?.ton)$('#b-ton').value=b.ton;$('#b-faits').value=b?.faits??'';
  sel=S.els[5].id;
  cur=snap();updUndo();syncControls();buildLayers();buildProps();buildAnalysis();buildSug();render();moveSeg(tabsEl);
+ await restoreSession();
 }
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&userWork){clearTimeout(saveT);saveNow()}});
 
 /* ---------- mobile : onglets du bas pour ranger les sections ---------- */
 const phone=matchMedia('(max-width:720px)');let mt=store.get('atelier.mtab','edit');
@@ -1888,5 +1950,6 @@ if(window.claude){
 }
 }
 </script>
+<button class="stopbtn" id="aiStop" type="button"><i aria-hidden="true"></i>Arrêter l'IA</button>
 </body>
 </html>
