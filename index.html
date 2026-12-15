@@ -612,7 +612,7 @@ a{color:var(--sel)}
 .sw2 input{position:absolute;inset:-4px;width:calc(100% + 8px);height:calc(100% + 8px);opacity:0;cursor:pointer}
 .tops{position:absolute;left:70px;right:12px;top:12px;z-index:4;display:flex;align-items:center;gap:12px;min-height:46px;padding:5px 8px 5px 16px;overflow-x:auto;scrollbar-width:none;white-space:nowrap;font-size:13px;border-radius:99px;background:var(--card);border:1px solid var(--edge);box-shadow:0 8px 24px rgba(10,8,30,.14);backdrop-filter:blur(20px) saturate(160%);-webkit-backdrop-filter:blur(20px) saturate(160%)}
 .tops::-webkit-scrollbar{display:none}
-.tops .otip{flex:1 1 auto;min-width:140px;white-space:normal;line-height:1.25}
+.tops .otip{flex:1 1 auto;min-width:160px;white-space:normal;line-height:1.25;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 #c-colMode button{font-size:13px;padding:0 6px}
 .tops>*,.tops .orng>*{flex:none}
 .tops .ol{font-weight:700;font-size:14px}
@@ -659,6 +659,9 @@ a{color:var(--sel)}
  .ptoast{bottom:64px}
 }
 @media (prefers-reduced-transparency:reduce){.tbar,.tops{background:var(--solid);backdrop-filter:none;-webkit-backdrop-filter:none}}
+.rtsrc{position:absolute;width:24px;height:24px;margin:-12px 0 0 -12px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.6),inset 0 0 0 1px rgba(0,0,0,.6);pointer-events:none}
+.rtsrc::before,.rtsrc::after{content:"";position:absolute;left:50%;top:50%;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.45)}
+.rtsrc::before{width:2px;height:10px;margin:-5px 0 0 -1px}.rtsrc::after{width:10px;height:2px;margin:-1px 0 0 -5px}
 .iaprog{margin-top:12px;display:grid;gap:6px}
 .iaprog[hidden]{display:none}
 .iaprog .bar{height:6px;border-radius:99px;background:var(--field2);overflow:hidden}
@@ -870,6 +873,14 @@ a{color:var(--sel)}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const IC={
+ retouch:'<path d="M4 20l7-7"/><path d="M14 4l1.2 2.8L18 8l-2.8 1.2L14 12l-1.2-2.8L10 8l2.8-1.2z"/><path d="M19 14l.6 1.4L21 16l-1.4.6L19 18l-.6-1.4L17 16l1.4-.6z"/>',
+ 'rt-clone':'<path d="M9.5 3h5l-.8 6h-3.4z"/><path d="M5 12.5h14V16H5z"/><path d="M7 20h10"/><path d="M10.5 9v3.5M13.5 9v3.5"/>',
+ 'rt-heal':'<rect x="2.5" y="8" width="19" height="8" rx="4" transform="rotate(-45 12 12)"/><path d="M10.6 12h.01M13.4 12h.01M12 10.6h.01M12 13.4h.01"/>',
+ 'rt-dodge':'<circle cx="9" cy="9" r="5"/><path d="M9 4v10"/><path d="M12.6 12.6 20 20"/>',
+ 'rt-sponge':'<rect x="4" y="6" width="16" height="12" rx="3"/><circle cx="9" cy="10" r="1"/><circle cx="14.5" cy="13" r="1.2"/><circle cx="10" cy="14.5" r=".6"/>',
+ 'rt-blur':'<path d="M12 3c3.5 4.5 6 7.7 6 10.5a6 6 0 0 1-12 0C6 10.7 8.5 7.5 12 3z"/>',
+ 'rt-smudge':'<path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11"/><path d="M12 10V9a1.5 1.5 0 0 1 3 0v2.5"/><path d="M15 11a1.5 1.5 0 0 1 3 0v3a6 6 0 0 1-6 6h-1a5 5 0 0 1-4.3-2.5L5 14.6a1.5 1.5 0 0 1 2.6-1.5L9 15"/>',
+ 'rt-liq':'<path d="M3 8c3-3 6 3 9 0s6 3 9 0"/><path d="M3 16c3-3 6 3 9 0s6 3 9 0"/>',
  install:'<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 6.5v7"/><path d="M9 10.5l3 3 3-3"/><path d="M10 18h4"/>',
  prev:'<path d="M15 6l-6 6 6 6"/>',next:'<path d="M9 6l6 6-6 6"/>',
  shuffle:'<path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/>',
@@ -2409,6 +2420,7 @@ const TOOLS=[
  {id:'fill',ic:'bucket',label:'Pot de peinture',key:'g'},
  {id:'gradient',ic:'gradient',label:'Dégradé',key:'d'},
  {id:'picker',ic:'picker',label:'Pipette',key:'i',tip:'Cliquez sur l\'affiche pour prendre une couleur.'},
+ {id:'retouch',ic:'retouch',label:'Retouche',key:'r'},
  '|',
  {id:'shape',ic:'shape',label:'Forme',key:'u'},
  {id:'text',ic:'text',label:'Texte',key:'t',tip:'Cliquez sur l\'affiche pour écrire.'},
@@ -2443,6 +2455,7 @@ function buildOpts(){
  else if(t==='gradient')h+=oseg('grad',[['linear','Linéaire'],['radial','Radial']])+oseg('gradTo',[['bg','Couleur 1 → 2'],['clear','Couleur 1 → transparent']])+rng('op','Opacité',1,100,' %');
  else if(t==='shape')h+=oseg('shape',[['rect','Rectangle','sh-rect'],['ellipse','Ellipse','sh-ell'],['triangle','Triangle','sh-tri'],['line','Ligne','sh-line']])+rng('sw','Contour',0,10,' %');
  else if(t==='crop')h+=`<label class="osel"><span>Format</span><select data-o="ratio">${[['free','Libre'],['orig','Original'],['1:1','1:1 carré'],['4:5','4:5 portrait'],['9:16','9:16 story'],['16:9','16:9 paysage'],['3:2','3:2 photo']].map(([v,l])=>`<option value="${v}"${T.ratio===v?' selected':''}>${l}</option>`).join('')}</select></label><button class="btn pri" data-act="cropOk"${T.crop?'':' disabled'}>Recadrer</button><button class="btn" data-act="cropNo">Annuler</button>`+(T.crop?'':'<span class="otip">Tracez le cadre à garder.</span>');
+ else if(t==='retouch')h+=rtOpts();
  else if(tl.tip)h+=`<span class="otip">${tl.tip}</span>`;
  if((t==='brush'||t==='eraser')&&T.maskEdit){const el=getSel();h+=`<span class="ochip">Masque de « ${esc(el?(el.text||el.role):'')} » : le pinceau montre, la gomme cache</span><button class="btn" data-act="maskOff">Quitter le masque</button>`}
  if(['marquee','lasso','wand'].includes(t)||hasSel)h+=`<span class="osep"></span><button class="btn" data-act="all">Tout</button>`+(hasSel?`<button class="btn" data-act="inv">Inverser</button><button class="btn" data-act="none">Désélectionner</button><button class="btn" data-act="fillSel">Remplir</button><button class="btn" data-act="clear">Effacer</button><button class="btn" data-act="toLayer">Copier en calque</button><button class="btn" data-act="toMask">En masque</button><button class="btn pri" data-ia="erase">Effacer l'objet (IA)</button><button class="btn" data-ia="fill">Remplir avec l'IA</button>`:'');
@@ -2458,12 +2471,12 @@ function drawPx(){
  if(T.tool==='crop'&&T.crop){const c=T.crop;h+=`<div class="cropbox" style="left:${c.x}%;top:${c.y}%;width:${c.w}%;height:${c.h}%"></div>`}
  if(pv?.rect){const r=pv.rect;h+=`<div class="selprev${pv.ell?' ell':''}" style="left:${r.x}%;top:${r.y}%;width:${r.w}%;height:${r.h}%"></div>`}
  if(pv?.pts)h+=`<svg class="lsvg" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="${pv.pts.map(p=>p.x.toFixed(2)+','+p.y.toFixed(2)).join(' ')}"/></svg>`;
- h+='<i class="bcur" id="bcur"></i>';o.innerHTML=h;
+ h+=rtMarks()+'<i class="bcur" id="bcur"></i>';o.innerHTML=h;
 }
 const pctOf=p=>({x:p.x/S.W*100,y:p.y/S.H*100});
 const docPt=e=>{const r=ov.getBoundingClientRect();return {x:(e.clientX-r.left)/r.width*S.W,y:(e.clientY-r.top)/r.height*S.H}};
 function cursorAt(e){
- const c=$('#bcur');if(!c)return;const show=(T.tool==='brush'||T.tool==='eraser')&&e.pointerType!=='touch';
+ const c=$('#bcur');if(!c)return;const show=(T.tool==='brush'||T.tool==='eraser'||T.tool==='retouch')&&e.pointerType!=='touch';
  if(!show){c.style.display='none';return}
  const r=ov.getBoundingClientRect(),s=T.size*r.width/S.W;
  Object.assign(c.style,{display:'block',left:(e.clientX-r.left)+'px',top:(e.clientY-r.top)+'px',width:Math.max(4,s)+'px',height:Math.max(4,s)+'px'});
@@ -2485,6 +2498,7 @@ function startAct(e,p){
  if((t==='brush'||t==='fill')&&e.altKey)return pickAct(p);
  if(t==='brush'||t==='eraser')return startPaint(e,p,t==='eraser');
  if(t==='picker')return pickAct(p);
+ if(t==='retouch')return startRetouch(e,p);
  if(t==='fill'){bucket(p);return null}
  if(t==='wand'){const m=flood(composite(),S.W,S.H,p.x,p.y,T.tol,T.contig),c=maskCanvas(m,'#ffffff');applySel(g=>g.drawImage(c,0,0),mode);return null}
  if(t==='hand'){const sx=e.clientX,sy=e.clientY,l=sc.scrollLeft,tp=sc.scrollTop;return {move(q,ev){sc.scrollLeft=l-(ev.clientX-sx);sc.scrollTop=tp-(ev.clientY-sy)},end(){}}}
@@ -2894,6 +2908,197 @@ async function expandTo(v){
  return `Image agrandie : ${nW} × ${nH} px.`;
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ia]');if(b&&IA[b.dataset.ia])IA[b.dataset.ia](b)});
+
+/* =====================================================================
+   LOT 2 : RETOUCHE — tampon, correcteur IA, éclaircir/assombrir, éponge,
+   flou/netteté, étaler, fluidité. Un seul bouton « Retouche » dans la barre
+   d'outils ; l'outil précis se choisit dans la barre d'options.
+   Cible : le calque pixel choisi, sinon un calque « Retouche » posé juste
+   au-dessus de la photo (la photo d'origine n'est jamais modifiée).
+   ===================================================================== */
+const RT=[
+ ['clone','Tampon','rt-clone','Alt + clic (ou « Choisir la source ») : l\'endroit à copier. Puis peignez où le recopier.'],
+ ['heal','Correcteur','rt-heal','Peignez sur le défaut : au relâchement, l\'IA le fait disparaître.'],
+ ['dodge','Éclaircir / Assombrir','rt-dodge',''],
+ ['sponge','Éponge','rt-sponge',''],
+ ['blur','Flou / Netteté','rt-blur',''],
+ ['smudge','Étaler','rt-smudge','Glissez pour étirer les couleurs comme au doigt.'],
+ ['liquify','Fluidité','rt-liq','']
+];
+for(const [k,v] of Object.entries({rt:'clone',dodge:'dodge',range:'mid',sponge:'desat',blurMode:'blur',liq:'push',str:50}))if(T[k]===undefined)T[k]=v;
+let cloneSrc=null,cloneOff=null,srcPick=false,liqS=null;
+
+/* le calque « Retouche » : premier calque, juste au-dessus de la photo */
+const isRetLayer=el=>el&&el.type==='raster'&&el.role==='Retouche'&&S.els[0]===el;
+/* ce qui est sous les calques : la photo (avec ses réglages) ou le fond de couleur */
+function bgCanvas(){
+ const c=mkC(),els=S.els,tint=S.tint;S.els=[];S.tint={...tint,a:0};
+ try{paint(c.getContext('2d'))}finally{S.els=els;S.tint=tint}
+ return c;
+}
+function retTarget(){
+ const el=getSel();
+ if(el&&el.type==='raster')return {el,kind:'raster'};
+ let r=S.els[0];
+ if(isRetLayer(r)&&r.visible){sel=r.id;buildLayers();buildProps();return {el:r,kind:'raster'}}
+ if(!base&&S.mode!=='rebuild'){toast('Importez d\'abord une image.');return null}
+ r=newRaster('Retouche',mkC(),0);buildLayers();buildProps();toast('Calque « Retouche » créé : votre photo d\'origine reste intacte.');return {el:r,kind:'raster',fresh:true};
+}
+/* vue de travail : pixels tels qu'on les voit sous le pinceau (fond + calque Retouche, ou le calque seul) */
+function retBegin(){
+ const t=retTarget();if(!t)return null;const E=beginEdit(t),w=E.work.width,h=E.work.height;
+ const ret=isRetLayer(E.el),vc=mkC(w,h),vg=vc.getContext('2d');
+ if(ret)vg.drawImage(bgCanvas(),-E.off.x,-E.off.y);vg.drawImage(E.work,0,0);
+ const V=vg.getImageData(0,0,w,h),W=E.work.getContext('2d').getImageData(0,0,w,h);
+ let Sd=null;if(hasSel){Sd=selC.getContext('2d').getImageData(0,0,S.W,S.H).data}
+ return Object.assign(E,{w,h,ret,V,W,vc,Sd,dirty:null,
+  /* poids de la sélection au pixel (x,y) du calque */
+  selW(x,y){if(!Sd)return 1;const X=(x+E.off.x)|0,Y=(y+E.off.y)|0;if(X<0||Y<0||X>=S.W||Y>=S.H)return 0;return Sd[(Y*S.W+X)*4+3]/255},
+  mark(x0,y0,x1,y1){const d=E.dirty;if(!d)E.dirty={x0,y0,x1,y1};else{d.x0=Math.min(d.x0,x0);d.y0=Math.min(d.y0,y0);d.x1=Math.max(d.x1,x1);d.y1=Math.max(d.y1,y1)}},
+  /* recopie la vue dans le calque : opaque pour le calque Retouche */
+  put(i){const v=E.V.data,o=E.W.data;o[i]=v[i];o[i+1]=v[i+1];o[i+2]=v[i+2];o[i+3]=E.ret?255:v[i+3]},
+  flush(){const d=E.dirty;if(!d)return;E.dirty=null;const x=Math.max(0,d.x0),y=Math.max(0,d.y0),ww=Math.min(E.w,d.x1)-x,hh=Math.min(E.h,d.y1)-y;
+   if(ww>0&&hh>0)E.work.getContext('2d').putImageData(E.W,0,0,x,y,ww,hh);render()}});
+}
+/* zone d'un coup de pinceau : poids 0..1 selon la distance et la dureté */
+function dabEach(E,q,size,fn){
+ const r=Math.max(1,size/2),cx=q.x-E.off.x,cy=q.y-E.off.y,hd=Math.min(.98,T.hard/100);
+ const x0=Math.max(0,Math.floor(cx-r)),y0=Math.max(0,Math.floor(cy-r)),x1=Math.min(E.w,Math.ceil(cx+r)),y1=Math.min(E.h,Math.ceil(cy+r));
+ if(x1<=x0||y1<=y0)return;
+ for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
+  const d=Math.hypot(x+.5-cx,y+.5-cy)/r;if(d>=1)continue;
+  let a=d<=hd?1:1-(d-hd)/(1-hd);a=a*a*(3-2*a);a*=E.selW(x,y);if(a<=0.002)continue;
+  fn((y*E.w+x)*4,a,x,y);
+ }
+ E.mark(x0,y0,x1,y1);
+}
+const lum=(d,i)=>(d[i]*.299+d[i+1]*.587+d[i+2]*.114)/255;
+/* flou en boîte (2 passes) d'une zone de la vue, pour flou / netteté */
+function boxBlur(E,x0,y0,x1,y1,rad){
+ const w=x1-x0,h=y1-y0,src=E.V.data,tmp=new Float32Array(w*h*4),out=new Float32Array(w*h*4),R=Math.max(1,rad|0);
+ for(let y=0;y<h;y++){const Y=y+y0;for(let x=0;x<w;x++){let s0=0,s1=0,s2=0,s3=0,n=0;
+  for(let k=-R;k<=R;k++){const X=Math.min(E.w-1,Math.max(0,x+x0+k)),i=(Y*E.w+X)*4;s0+=src[i];s1+=src[i+1];s2+=src[i+2];s3+=src[i+3];n++}
+  const j=(y*w+x)*4;tmp[j]=s0/n;tmp[j+1]=s1/n;tmp[j+2]=s2/n;tmp[j+3]=s3/n}}
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){let s0=0,s1=0,s2=0,s3=0,n=0;
+  for(let k=-R;k<=R;k++){const yy=Math.min(h-1,Math.max(0,y+k)),i=(yy*w+x)*4;s0+=tmp[i];s1+=tmp[i+1];s2+=tmp[i+2];s3+=tmp[i+3];n++}
+  const j=(y*w+x)*4;out[j]=s0/n;out[j+1]=s1/n;out[j+2]=s2/n;out[j+3]=s3/n}
+ return {w,out};
+}
+
+/* ---------- outils au pinceau ---------- */
+function startRetouch(e,p){
+ const rt=T.rt;
+ if(rt==='clone'&&(e.altKey||srcPick)){cloneSrc={...p};cloneOff=null;srcPick=false;buildOpts();drawPx();toast('Source choisie. Peignez où la recopier.');return null}
+ if(rt==='clone'&&!cloneSrc){toast('Choisissez d\'abord la source : Alt + clic, ou le bouton « Choisir la source ».');srcPick=true;buildOpts();return null}
+ if(rt==='heal'&&typeof hosted!=='undefined'&&hosted){toast('Le correcteur utilise l\'IA, qui ne se télécharge pas sur claude.ai. Utilisez la version en ligne.');return null}
+ if(rt==='liquify')return startLiquify(e,p);
+ const E=retBegin();if(!E)return null;
+ const k=T.str/100,V=E.V.data;let last=null,raf=0,snap=null,carry=null,hm=null;
+ if(rt==='clone'){snap=new Uint8ClampedArray(V);if(!cloneOff)cloneOff={x:cloneSrc.x-p.x,y:cloneSrc.y-p.y}}
+ if(rt==='heal'){hm=mkC(E.w,E.h)}
+ const frame=()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;E.flush();if(rt==='clone'){pv={cross:pctOf({x:last.x+cloneOff.x,y:last.y+cloneOff.y})};drawPx()}})};
+ const dab=q=>{
+  const sz=T.size;
+  if(rt==='heal'){const g=hm.getContext('2d'),s=sz;g.drawImage(dabSprite(s,Math.max(60,T.hard),'#ffffff'),q.x-E.off.x-s/2,q.y-E.off.y-s/2,s,s);
+   dabEach(E,q,sz,(i,a)=>{V[i]=V[i]+(255-V[i])*.5*a;V[i+1]=V[i+1]*(1-.35*a);V[i+2]=V[i+2]*(1-.35*a);E.put(i)});return}
+  if(rt==='clone'){const ox=Math.round(cloneOff.x),oy=Math.round(cloneOff.y),op=T.op/100;
+   dabEach(E,q,sz,(i,a,x,y)=>{const X=x+ox,Y=y+oy;if(X<0||Y<0||X>=E.w||Y>=E.h)return;const j=(Y*E.w+X)*4,m=a*op;
+    for(let c=0;c<4;c++)V[i+c]=V[i+c]+(snap[j+c]-V[i+c])*m;E.put(i)});return}
+  if(rt==='dodge'){const kk=k*.12,dg=T.dodge==='dodge';
+   /* gain de lumière : garde la teinte (la peau s'éclaire sans devenir grise) */
+   dabEach(E,q,sz,(i,a)=>{const L=lum(V,i),tw=T.range==='sh'?(1-L)*(1-L):T.range==='hi'?L*L:1-Math.abs(2*L-1)*.7,m=kk*a*tw,g=dg?1+m:1-m;
+    for(let c=0;c<3;c++)V[i+c]=V[i+c]*g+(dg?m*12:0);E.put(i)});return}
+  if(rt==='sponge'){const m0=k*.2,sat=T.sponge==='sat';
+   dabEach(E,q,sz,(i,a)=>{const g=lum(V,i)*255,m=m0*a;for(let c=0;c<3;c++)V[i+c]=sat?V[i+c]+(V[i+c]-g)*m:V[i+c]+(g-V[i+c])*m;E.put(i)});return}
+  if(rt==='blur'){const r=sz/2,cx=q.x-E.off.x,cy=q.y-E.off.y,x0=Math.max(0,Math.floor(cx-r)),y0=Math.max(0,Math.floor(cy-r)),x1=Math.min(E.w,Math.ceil(cx+r)),y1=Math.min(E.h,Math.ceil(cy+r));
+   if(x1<=x0||y1<=y0)return;const sh=T.blurMode==='sharpen',B=boxBlur(E,x0,y0,x1,y1,sh?1.5:Math.max(1,sz/16)),m0=sh?k*.6:k*.5;
+   dabEach(E,q,sz,(i,a,x,y)=>{const j=((y-y0)*B.w+(x-x0))*4,m=m0*a;
+    for(let c=0;c<4;c++)V[i+c]=sh?V[i+c]+(V[i+c]-B.out[j+c])*m:V[i+c]+(B.out[j+c]-V[i+c])*m;E.put(i)});return}
+  if(rt==='smudge'){const d=Math.max(2,Math.ceil(sz)),r=d/2,cx=q.x-E.off.x,cy=q.y-E.off.y;
+   if(!carry){carry=new Float32Array(d*d*4);for(let y=0;y<d;y++)for(let x=0;x<d;x++){const X=Math.min(E.w-1,Math.max(0,Math.floor(cx-r)+x)),Y=Math.min(E.h-1,Math.max(0,Math.floor(cy-r)+y)),i=(Y*E.w+X)*4,j=(y*d+x)*4;for(let c=0;c<4;c++)carry[j+c]=V[i+c]}return}
+   const bx=Math.floor(cx-r),by=Math.floor(cy-r);
+   dabEach(E,q,sz,(i,a,x,y)=>{const lx=x-bx,ly=y-by;if(lx<0||ly<0||lx>=d||ly>=d)return;const j=(ly*d+lx)*4,m=a*k;
+    for(let c=0;c<4;c++){const v=V[i+c]+(carry[j+c]-V[i+c])*m;V[i+c]=v;carry[j+c]=v}E.put(i)});return}
+ };
+ const a={
+  move(q){if(!last){dab(q);last=q;frame();return}
+   const dx=q.x-last.x,dy=q.y-last.y,d=Math.hypot(dx,dy),sp=Math.max(1,T.size*(rt==='smudge'?.08:.15)),n=Math.floor(d/sp);
+   for(let i=1;i<=n;i++)dab({x:last.x+dx*i*sp/d,y:last.y+dy*i*sp/d});if(n)last={x:last.x+dx*n*sp/d,y:last.y+dy*n*sp/d};frame()},
+  async end(){cancelAnimationFrame(raf);raf=0;E.flush();if(pv?.cross){pv=null;drawPx()}
+   if(rt!=='heal'){E.done();return}
+   /* correcteur : l'IA reconstruit sous la zone peinte, à partir de la vue d'avant */
+   const before=mkC(E.w,E.h),bg=before.getContext('2d');if(E.ret)bg.drawImage(bgCanvas(),-E.off.x,-E.off.y);bg.drawImage(E.orig,0,0);
+   toast('L\'IA corrige la zone… (le modèle se télécharge la première fois, 28 Mo)');
+   try{
+    const patch=await inpaintSel(before,hm,Math.max(3,T.size/5)),wg=E.work.getContext('2d');
+    wg.save();wg.globalCompositeOperation='copy';wg.drawImage(E.orig,0,0);wg.restore();
+    wg.drawImage(patch,0,0);
+    E.done();toast('Défaut corrigé. Annuler pour revenir en arrière.');
+   }catch(err){console.warn(err);E.undo();toast('Le correcteur n\'a pas pu terminer : '+String(err.message||err).slice(0,120))}
+   finally{if(typeof iaProg==='function')iaProg(null)}},
+  cancel(){cancelAnimationFrame(raf);if(pv?.cross){pv=null;drawPx()}E.undo()}};
+ a.move(p);return a;
+}
+
+/* ---------- fluidité : un champ de déplacement par pixel, gardé tant qu'on reste sur la même image ---------- */
+function startLiquify(e,p){
+ const E=retBegin();if(!E)return null;
+ if(!liqS||liqS.el!==E.el||liqS.key!==E.key||liqS.w!==E.w||liqS.h!==E.h){
+  const n=E.w*E.h;liqS={el:E.el,key:E.key,w:E.w,h:E.h,src:new Uint8ClampedArray(E.V.data),w0:new Uint8ClampedArray(E.W.data),fx:new Float32Array(n),fy:new Float32Array(n)};
+ }
+ const L=liqS,k=T.str/100,mode=T.liq;let last={...p},raf=0,timer=0,cur={...p};
+ const sample=(i,sx,sy,out,o)=>{sx=Math.max(0,Math.min(L.w-1.001,sx));sy=Math.max(0,Math.min(L.h-1.001,sy));
+  const x=sx|0,y=sy|0,fx=sx-x,fy=sy-y,a=(y*L.w+x)*4,b=a+4,c=a+L.w*4,d=c+4,s=L.src;
+  for(let ch=0;ch<4;ch++)out[o+ch]=(s[a+ch]*(1-fx)+s[b+ch]*fx)*(1-fy)+(s[c+ch]*(1-fx)+s[d+ch]*fx)*fy};
+ const redraw=(x0,y0,x1,y1)=>{const V=E.V.data,W=E.W.data;
+  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){const n=y*L.w+x,i=n*4,dx=L.fx[n],dy=L.fy[n];
+   if(Math.abs(dx)<.01&&Math.abs(dy)<.01){for(let c=0;c<4;c++){V[i+c]=L.src[i+c];W[i+c]=L.w0[i+c]}continue}
+   sample(i,x+dx,y+dy,V,i);W[i]=V[i];W[i+1]=V[i+1];W[i+2]=V[i+2];W[i+3]=E.ret?255:V[i+3]}
+  E.mark(x0,y0,x1,y1)};
+ const dab=(q,vx,vy)=>{
+  const r=Math.max(2,T.size/2),cx=q.x-E.off.x,cy=q.y-E.off.y,x0=Math.max(0,Math.floor(cx-r)),y0=Math.max(0,Math.floor(cy-r)),x1=Math.min(L.w,Math.ceil(cx+r)),y1=Math.min(L.h,Math.ceil(cy+r));
+  if(x1<=x0||y1<=y0)return;
+  /* copie locale du champ autour du pinceau (pousser relit l'ancien champ) */
+  let ox=null,oy=null,bx0=0,by0=0,bw=0;
+  if(mode==='push'){const M=Math.ceil(Math.hypot(vx,vy))+2;bx0=Math.max(0,x0-M);by0=Math.max(0,y0-M);const bx1=Math.min(L.w,x1+M),by1=Math.min(L.h,y1+M);bw=bx1-bx0;
+   ox=new Float32Array(bw*(by1-by0));oy=new Float32Array(bw*(by1-by0));
+   for(let y=by0;y<by1;y++){const s0=y*L.w+bx0,t0=(y-by0)*bw;ox.set(L.fx.subarray(s0,s0+bw),t0);oy.set(L.fy.subarray(s0,s0+bw),t0)}}
+  for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
+   const ddx=x+.5-cx,ddy=y+.5-cy,d=Math.hypot(ddx,ddy)/r;if(d>=1)continue;let a=1-d;a=a*a*(3-2*a)*E.selW(x,y);if(a<=0)continue;const n=y*L.w+x;
+   if(mode==='push'){/* le contenu suit le doigt : on relit le champ à l'endroit d'où il vient */
+    const px=Math.round(x-vx*a)-bx0,py=Math.round(y-vy*a)-by0,m=Math.max(0,py)*bw+Math.max(0,Math.min(bw-1,px));L.fx[n]=(ox[m]??0)-vx*a;L.fy[n]=(oy[m]??0)-vy*a}
+   else if(mode==='bloat'){L.fx[n]-=ddx*.02*k*a;L.fy[n]-=ddy*.02*k*a}
+   else if(mode==='pinch'){L.fx[n]+=ddx*.02*k*a;L.fy[n]+=ddy*.02*k*a}
+   else if(mode==='twirl'){L.fx[n]+=-ddy*.02*k*a;L.fy[n]+=ddx*.02*k*a}
+   else{const m=1-Math.min(1,.25*k*a);L.fx[n]*=m;L.fy[n]*=m}
+  }
+  redraw(x0,y0,x1,y1);
+ };
+ const frame=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;E.flush()})};
+ if(mode!=='push'){dab(p,0,0);frame();timer=setInterval(()=>{dab(cur,0,0);frame()},40)}
+ return {
+  move(q){cur=q;if(mode!=='push'){dab(q,0,0);frame();return}
+   let vx=q.x-last.x,vy=q.y-last.y;const d=Math.hypot(vx,vy),mx=Math.max(1,T.size/6);if(d<1)return;
+   const n=Math.ceil(d/mx);vx/=n;vy/=n;for(let i=1;i<=n;i++)dab({x:last.x+vx*i,y:last.y+vy*i},vx*k*1.4,vy*k*1.4);last=q;frame()},
+  end(){clearInterval(timer);cancelAnimationFrame(raf);raf=0;E.flush();E.done();if(liqS)liqS.key=E.el.src},
+  cancel(){clearInterval(timer);cancelAnimationFrame(raf);E.undo();liqS=null}};
+}
+const rtOpts=()=>{
+ const r=T.rt,cur=RT.find(x=>x[0]===r)||RT[0];queueMicrotask(drawPx);
+ let h=oseg('rt',RT.map(([v,l,ic])=>[v,l,ic]))+`<span class="ochip">${cur[1]}</span>`+rng('size','Taille',1,400,' px');
+ if(r!=='liquify'&&r!=='heal')h+=rng('hard','Dureté',0,100,' %');
+ if(r==='clone')h+=rng('op','Opacité',1,100,' %')+`<button class="btn${srcPick?' pri':''}" data-act="rtSrc">${cloneSrc?'Changer la source':'Choisir la source'}</button>`;
+ if(r==='dodge')h+=oseg('dodge',[['dodge','Éclaircir'],['burn','Assombrir']])+`<label class="osel"><span>Tons</span><select data-o="range">${[['sh','Ombres'],['mid','Tons moyens'],['hi','Hautes lumières']].map(([v,l])=>`<option value="${v}"${T.range===v?' selected':''}>${l}</option>`).join('')}</select></label>`;
+ if(r==='sponge')h+=oseg('sponge',[['desat','Désaturer'],['sat','Saturer']]);
+ if(r==='blur')h+=oseg('blurMode',[['blur','Flou'],['sharpen','Netteté']]);
+ if(r==='liquify')h+=oseg('liq',[['push','Pousser'],['bloat','Gonfler'],['pinch','Pincer'],['twirl','Tourner'],['restore','Restaurer']]);
+ if(r!=='clone'&&r!=='heal')h+=rng('str','Force',1,100,' %');
+ const tip=cur[3]||(r==='liquify'?'Glissez pour déformer. Restaurer remet en place.':'Peignez sur la photo.');
+ return h+`<span class="otip">${tip}</span>`;
+};
+ACT.rtSrc=()=>{srcPick=!srcPick;buildOpts();if(srcPick)toast('Touchez l\'endroit à copier.')};
+/* dessine la source du tampon sur l'affiche */
+function rtMarks(){if(T.tool!=='retouch'||T.rt!=='clone')return '';const c=pv?.cross||(cloneSrc&&pctOf(cloneSrc));return c?`<i class="rtsrc" style="left:${c.x}%;top:${c.y}%"></i>`:''}
 
 async function boot(){
  const fl=document.fonts?Promise.all(['Anton','Inter','Space Grotesk'].map(f=>document.fonts.load(`700 40px "${f}"`))).catch(()=>{}):Promise.resolve();
