@@ -907,6 +907,7 @@ kbd{font:600 12px/1 ui-monospace,monospace;background:var(--field);border:1px so
 .fs-step{display:flex;gap:10px;align-items:flex-start;background:var(--solid);border-radius:14px;padding:12px;font-size:13px}
 .fs-step b{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--pri);color:#fff;font-size:13px}
 .fs-preview{display:flex;justify-content:center}.fs-preview img{max-width:100%;max-height:58vh;border-radius:12px}
+.fs-scan{position:relative;display:inline-block;line-height:0;border-radius:12px;overflow:hidden;max-width:100%}
 
 /* lot 15 : pages détourage, effacer, améliorer */
 .pp-src{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:center}
@@ -925,6 +926,29 @@ kbd{font:600 12px/1 ui-monospace,monospace;background:var(--field);border:1px so
 .pp-stage{position:relative;margin:0 auto;width:min(100%,640px,calc(68vh * var(--ar)));border-radius:14px;overflow:hidden;background:#111}
 .pp-stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
 @media (prefers-reduced-motion:reduce){.pp-cmp .pp-l img{transition:none}}
+/* balayage lumineux en boucle pendant que l'IA travaille (effacement, détourage, amélioration) */
+@keyframes scanY{0%{transform:translateY(-100%)}100%{transform:translateY(calc(100% / .28))}}
+@keyframes scanGlow{0%,100%{opacity:.35}50%{opacity:.8}}
+.scanning{position:relative}
+.scanning::after{content:"";position:absolute;left:0;right:0;top:0;height:28%;pointer-events:none;z-index:6;
+ background:linear-gradient(180deg,transparent 0,color-mix(in srgb,var(--sel) 14%,transparent) 55%,color-mix(in srgb,var(--sel) 55%,transparent) 92%,color-mix(in srgb,#fff 85%,var(--sel)) 98%,transparent 100%);
+ box-shadow:0 10px 24px -8px color-mix(in srgb,var(--sel) 70%,transparent);animation:scanY 1.7s cubic-bezier(.45,0,.55,1) infinite}
+.scanning::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:5;
+ background-image:linear-gradient(color-mix(in srgb,var(--sel) 16%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--sel) 16%,transparent) 1px,transparent 1px);background-size:22px 22px;animation:scanGlow 1.7s ease-in-out infinite}
+#ov.scanning{overflow:hidden}
+@media (prefers-reduced-motion:reduce){.scanning::after{animation:none;top:auto;bottom:0;height:100%;opacity:.35}.scanning::before{animation-duration:3.4s}}
+/* choix de la voix */
+.vx-list{display:grid;gap:8px;margin:6px 0 12px}
+.vx{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;cursor:pointer;transition:border-color .16s ease,background-color .16s ease}
+.vx:hover{border-color:color-mix(in srgb,var(--sel) 45%,var(--line))}
+.vx.on{border-color:var(--sel);background:color-mix(in srgb,var(--sel) 9%,transparent)}
+.vx:focus-visible{outline:2px solid var(--sel);outline-offset:2px}
+.vx-av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:color-mix(in srgb,var(--sel) 18%,transparent);color:var(--sel);flex:none}
+.vx-tx{display:flex;flex-direction:column;min-width:0;flex:1}.vx-tx small{opacity:.7;font-size:12.5px}
+.vx-play{flex:none}.vx-play:active{transform:scale(.94)}
+.vx-ld{width:14px;height:14px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;display:inline-block;animation:vxspin .7s linear infinite}
+@keyframes vxspin{to{transform:rotate(360deg)}}
+#apSpeed{flex:1;min-width:0}#apSpeedV{min-width:80px;text-align:right;font-size:13px;opacity:.8}
 </style>
 </head>
 <body>
@@ -2991,7 +3015,8 @@ const IA_LIBS={
  tjs:'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js',
  ort:'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.min.mjs',
  ortWasm:'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/',
- migan:'https://huggingface.co/andraniksargsyan/migan/resolve/main/migan_pipeline_v2.onnx'
+ migan:'https://huggingface.co/andraniksargsyan/migan/resolve/main/migan_pipeline_v2.onnx',
+ lama:'https://huggingface.co/opencv/inpainting_lama/resolve/main/inpainting_lama_2025jan.onnx'
 };
 const IA_MODELS={cut:{id:'onnx-community/ormbg-ONNX',dtype:'uint8',mo:44},sr:{id:'Xenova/swin2SR-lightweight-x2-64',dtype:'fp32',mo:8},inp:{mo:28}};
 let tjsP=null,ortP=null,cutP=null,srP=null,inpP=null,iaBusy=false;
@@ -3016,16 +3041,36 @@ function srModel(){
  return srP;
 }
 /* MI-GAN : téléchargé avec suivi, gardé dans le cache du navigateur pour l'usage hors ligne */
-async function fetchCached(url,label){
+async function fetchCached(url,label,mo){
  const cache=self.caches?await caches.open('atelier-ia-modeles'):null;
  let r=cache&&await cache.match(url);
  if(!r){
   const res=await fetch(url);if(!res.ok)throw new Error('Téléchargement du modèle impossible ('+res.status+')');
-  const total=+res.headers.get('content-length')||IA_MODELS.inp.mo*1e6,rd=res.body.getReader(),parts=[];let got=0;
+  const total=+res.headers.get('content-length')||(mo||IA_MODELS.inp.mo)*1e6,rd=res.body.getReader(),parts=[];let got=0;
   for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;iaProg(got/total*100,`${label} : ${(got/1e6).toFixed(0)} / ${(total/1e6).toFixed(0)} Mo (une seule fois)`)}
   r=new Response(new Blob(parts));if(cache)await cache.put(url,r.clone());
  }
  return new Uint8Array(await r.arrayBuffer());
+}
+/* LaMa : le meilleur effaceur gratuit (Apache 2.0), 93 Mo téléchargés une fois ; MI-GAN reste en secours (petits téléphones, échec) */
+let lamaP=null;const lamaOK=()=>!(navigator.deviceMemory&&navigator.deviceMemory<=3);
+function lamaModel(){
+ if(!lamaP)lamaP=(async()=>{const o=await ortLib(),buf=await fetchCached(IA_LIBS.lama,'Modèle d\'effacement LaMa',93);return {o,s:await o.InferenceSession.create(buf,{executionProviders:['wasm'],graphOptimizationLevel:'all',logSeverityLevel:3})}})().catch(e=>{lamaP=null;throw e});
+ return lamaP;
+}
+async function inpaintLama(src,mask,r){
+ const {o,s}=await lamaModel();iaProg(82,'L\'IA efface l\'objet et reconstruit le décor…');
+ const N=512,ic=mkC(N,N),ig=ic.getContext('2d');ig.imageSmoothingQuality='high';ig.drawImage(src,r.x,r.y,r.w,r.h,0,0,N,N);
+ const mc=mkC(N,N),mg=mc.getContext('2d');mg.drawImage(mask,r.x,r.y,r.w,r.h,0,0,N,N);
+ const id=ig.getImageData(0,0,N,N).data,md=mg.getImageData(0,0,N,N).data,P=N*N,img=new Float32Array(3*P),msk=new Float32Array(P);
+ for(let i=0;i<P;i++){img[i]=id[4*i]/255;img[P+i]=id[4*i+1]/255;img[2*P+i]=id[4*i+2]/255;msk[i]=md[4*i+3]>40?1:0}
+ const feeds={};feeds[s.inputNames[0]]=new o.Tensor('float32',img,[1,3,N,N]);feeds[s.inputNames[1]]=new o.Tensor('float32',msk,[1,1,N,N]);
+ const res=await s.run(feeds),od=res[s.outputNames[0]].data;let mx=0;for(let i=0;i<od.length;i+=97)if(od[i]>mx)mx=od[i];const k=mx<=1.5?255:1;
+ const oc=mkC(N,N),og=oc.getContext('2d'),im=og.createImageData(N,N);
+ for(let i=0;i<P;i++){im.data[4*i]=od[i]*k;im.data[4*i+1]=od[P+i]*k;im.data[4*i+2]=od[2*P+i]*k;im.data[4*i+3]=255}
+ og.putImageData(im,0,0);
+ const back=mkC(Math.round(r.w),Math.round(r.h)),bg=back.getContext('2d');bg.imageSmoothingQuality='high';bg.drawImage(oc,0,0,back.width,back.height);
+ return back;
 }
 function inpModel(){
  if(!inpP)inpP=(async()=>{const o=await ortLib(),buf=await fetchCached(IA_LIBS.migan,'Modèle d\'effacement');return {o,s:await o.InferenceSession.create(buf,{executionProviders:['wasm']})}})().catch(e=>{inpP=null;throw e});
@@ -3040,12 +3085,12 @@ const iaErr=e=>{
 async function iaRun(btn,label,fn){
  if(iaBusy)return;
  if(hosted){iaSt('Sur claude.ai, les modèles d\'IA ne peuvent pas se télécharger. Utilisez la version en ligne (lien d\'installation) ou « Lancer l\'atelier.bat ».','err');return}
- iaBusy=true;btn?.classList.add('busy');iaSt(label+'…');iaProg(1,label+'…');
+ iaBusy=true;btn?.classList.add('busy');iaSt(label+'…');iaProg(1,label+'…');try{$('#ov').classList.add('scanning')}catch(_){}
  /* laisse le navigateur afficher la barre avant le calcul */
  await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,30)));
  try{const msg=await fn();iaSt(msg||'Terminé. Annuler pour revenir en arrière.','ok')}
  catch(e){console.warn(e);iaSt(iaErr(e),'err')}
- finally{iaBusy=false;btn?.classList.remove('busy');iaProg(null)}
+ finally{iaBusy=false;btn?.classList.remove('busy');iaProg(null);try{$('#ov').classList.remove('scanning')}catch(_){}}
 }
 /* conversions canvas <-> image du modèle */
 async function rawOf(c){const m=await tjs(),d=c.getContext('2d').getImageData(0,0,c.width,c.height);return new m.RawImage(new Uint8ClampedArray(d.data),c.width,c.height,4)}
@@ -3122,7 +3167,15 @@ const IA={
   d=>{const v=d.querySelector('#d-fmt').value;iaRun(btn,'Agrandissement',()=>expandTo(v))},'Agrandir')}
 };
 /* MI-GAN : reconstruit les pixels sous un masque. Travaille sur un carré autour de la zone, ramené à 512 px */
-async function inpaintCrop(src,mask,r){
+async function inpaintCrop(src,mask,r,noPatch){
+ if(noPatch)return await inpaintAI(src,mask,r);
+ let back=null;
+ if(lamaOK())try{back=await inpaintLama(src,mask,r)}catch(e){console.warn('LaMa indisponible, MI-GAN en secours',e)}
+ if(!back)back=await inpaintAI(src,mask,r);
+ try{smartFill(back,src,mask,r)}catch(e){console.warn(e)}
+ return back;
+}
+async function inpaintAI(src,mask,r){
  const {o,s}=await inpModel();iaProg(80,'L\'IA reconstruit le décor…');
  const N=(navigator.deviceMemory&&navigator.deviceMemory<=4)?512:768,sc=Math.min(1,N/Math.max(r.w,r.h)),w=Math.max(16,Math.round(r.w*sc)),h=Math.max(16,Math.round(r.h*sc));
  const ic=mkC(w,h),ig=ic.getContext('2d');ig.imageSmoothingQuality='high';ig.drawImage(src,r.x,r.y,r.w,r.h,0,0,w,h);
@@ -3135,7 +3188,6 @@ async function inpaintCrop(src,mask,r){
  for(let i=0;i<P;i++){im.data[i*4]=od[i];im.data[i*4+1]=od[P+i];im.data[i*4+2]=od[2*P+i];im.data[i*4+3]=255}
  og.putImageData(im,0,0);
  const back=mkC(Math.round(r.w),Math.round(r.h)),bg=back.getContext('2d');bg.imageSmoothingQuality='high';bg.drawImage(oc,0,0,back.width,back.height);
- try{smartFill(back,src,mask,r)}catch(e){console.warn(e);try{grainMatch(back,src,mask,r)}catch(_){}}
  return back;
 }
 /* trou net (objet + marge) et masque de fondu qui reste plein sur tout le trou : rien de l'objet ne transparaît */
@@ -3150,7 +3202,7 @@ function holeMasks(mask,grow){
 async function inpaintSel(src,mask,grow){
  const b=maskBox(mask);if(!b)throw new Error('sélection vide');
  const g0=Math.max(grow||0,Math.round(Math.max(S.W,S.H)/140)),{hole:m2,alpha:ma}=holeMasks(mask,g0);
- const side=Math.max(b.w,b.h)*1.6+g0*6,cx=b.x+b.w/2,cy=b.y+b.h/2;
+ const side=Math.max(b.w,b.h)*1.75+g0*5,cx=b.x+b.w/2,cy=b.y+b.h/2;
  const r={x:Math.max(0,cx-side/2),y:Math.max(0,cy-side/2)};r.w=Math.min(S.W-r.x,side);r.h=Math.min(S.H-r.y,side);
  const patch=await inpaintCrop(src,m2,r),out=mkC(),og=out.getContext('2d');
  og.drawImage(patch,r.x,r.y);og.globalCompositeOperation='destination-in';og.drawImage(ma,0,0);
@@ -3244,7 +3296,7 @@ async function expandTo(v){
  /* vide pré-rempli avec l'image étirée et floutée : pas de noir qui ferait une ligne sombre à la jointure */
  sg.filter='blur(24px)';sg.drawImage(cv,-24,-24,nW+48,nH+48);sg.filter='none';sg.drawImage(cv,ox,oy);
  const hole=mkC(nW,nH),hg=hole.getContext('2d');hg.fillStyle='#fff';hg.fillRect(0,0,nW,nH);hg.clearRect(ox+2,oy+2,W-4,H-4);
- const patch=await inpaintCrop(src,hole,{x:0,y:0,w:nW,h:nH});
+ const patch=await inpaintCrop(src,hole,{x:0,y:0,w:nW,h:nH},true);
  const nb=mkC(nW,nH),ng=nb.getContext('2d');ng.drawImage(patch,0,0);ng.drawImage(base,ox,oy);
  docTransform.base=nb;canvasSize(nW,nH,.5,.5,null);
  return `Image agrandie : ${nW} × ${nH} px.`;
@@ -4048,7 +4100,7 @@ async function makeVoice(text){
 async function mixAudio(voice,music){
  const sr=44100,dur=Math.max(music?music.duration:0,voice?voice.duration+1.4:0),ctx=new OfflineAudioContext(2,Math.ceil(sr*dur),sr);
  if(music){const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=music;g.gain.value=voice?.3:1;s.connect(g);g.connect(ctx.destination);s.start(0)}
- if(voice){const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=voice;g.gain.value=1.6;s.connect(g);g.connect(ctx.destination);s.start(.6)}
+ if(voice){const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=voice;g.gain.value=1;s.connect(g);g.connect(ctx.destination);s.start(.6)}
  return ctx.startRendering();
 }
 function wavBlob(buf){
@@ -4915,7 +4967,7 @@ const SLIB=[
  {k:'warm',n:'Chaleureuse · piano électrique',c:'mus',d:22.86,loop:1},{k:'playful',n:'Ludique · guitare',c:'mus',d:15.34,loop:1},{k:'retro',n:'Rétro 8-bit',c:'mus',d:15.24,loop:1}
 ];
 const AMUS=[['afro','Afro (composée)'],['chill','Chill (composée)'],['energie','Énergie (composée)'],['warm','Chaleureuse'],['playful','Ludique'],['retro','Rétro 8-bit'],['none','Aucune']];
-const AM={mode:'music',mus:'afro',amb:'none',fxIn:'none',fxOut:'none',dur:15,text:'',res:[],busy:false,ctl:null,cat:'all'};
+const AM={mode:'music',mus:'afro',amb:'none',fxIn:'none',fxOut:'none',dur:15,text:'',res:[],busy:false,ctl:null,cat:'all',voice:'claire',vg:'f',vstyle:'natural',vspeed:1,prev:null};
 const sndCache={},waveCache={};let aCtx=null,aSrc=null,aPlayK=null;
 const actx=()=>aCtx||(aCtx=new AudioContext());
 async function sndBuf(k){
@@ -4935,7 +4987,10 @@ async function sndRender(k,dur,sr=44100){
 async function aMix(tracks,dur,sr=44100){
  const ctx=new OfflineAudioContext(2,Math.max(1,Math.ceil(sr*dur)),sr),comp=ctx.createDynamicsCompressor();comp.threshold.value=-6;comp.ratio.value=8;comp.attack.value=.003;comp.release.value=.15;comp.connect(ctx.destination);
  for(const t of tracks){if(!t.buf)continue;const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=t.buf;g.gain.value=t.gain??1;s.connect(g);g.connect(comp);s.start(Math.max(0,t.at||0))}
- return ctx.startRendering();
+ const out=await ctx.startRendering();let pk=0;for(let c=0;c<out.numberOfChannels;c++){const d=out.getChannelData(c);for(let i=0;i<d.length;i++){const v=Math.abs(d[i]);if(v>pk)pk=v}}
+ /* jamais de saturation : crête ramenée sous 0,93 */
+ if(pk>.93){const k=.93/pk;for(let c=0;c<out.numberOfChannels;c++){const d=out.getChannelData(c);for(let i=0;i<d.length;i++)d[i]*=k}}
+ return out;
 }
 async function aMusic(mus,dur){if(mus==='none')return null;return ['afro','chill','energie'].includes(mus)?makeMusic(mus,dur):sndRender(mus,dur)}
 function aStop(){try{aSrc?.stop()}catch(e){}aSrc=null;const k=aPlayK;aPlayK=null;if(k)ap.querySelectorAll(`[data-aplay="${k}"]`).forEach(b=>{b.classList.remove('on');b.innerHTML=I('play8',16);b.setAttribute('aria-label','Écouter')})}
@@ -4979,7 +5034,7 @@ function aRender(){
     ${AM.mode!=='amb'?`<div class="exl col"><span class="pl">${AM.mode==='voice'?'Musique de fond':'Musique'}</span>${sel('apMus',AMUS.filter(m=>AM.mode==='voice'||m[0]!=='none'),AM.mus,'Musique')}</div>`:''}
     <div class="exl col"><span class="pl">${AM.mode==='amb'?'Ambiance':'Ambiance dessous'}</span>${sel('apAmb',AM.mode==='amb'?ambOpts.slice(1):ambOpts,AM.mode==='amb'&&AM.amb==='none'?'cafe':AM.amb,'Ambiance')}</div>
     <div class="ap-two"><div class="exl col"><span class="pl">Effet au début</span>${sel('apIn',fxOpts,AM.fxIn,'Effet au début')}</div><div class="exl col"><span class="pl">Effet à la fin</span>${sel('apOut',fxOpts,AM.fxOut,'Effet à la fin')}</div></div>
-    ${AM.mode!=='voice'?`<div class="exl"><span class="pl">Durée</span>${segH('ap-dur',[['8','8 s'],['15','15 s'],['30','30 s'],['60','60 s']],String(AM.dur))}</div>`:'<p class="note">La durée suit la voix. Le modèle de voix (30 Mo) se télécharge une seule fois.</p>'}
+    ${AM.mode!=='voice'?`<div class="exl"><span class="pl">Durée</span>${segH('ap-dur',[['8','8 s'],['15','15 s'],['30','30 s'],['60','60 s']],String(AM.dur))}</div>`:vPickHtml()}
     <button class="btn pri wide vp-go" id="apGo"${AM.busy?' disabled':''}>${I('audio',18)}<span>${AM.busy?'Création en cours…':'Créer l\'audio'}</span></button>
     ${AM.busy?`<button class="btn wide" id="apStop" style="margin-top:8px">Arrêter</button>`:''}
     <div class="vp-prog" id="apProg"${AM.busy?'':' hidden'}><span></span></div><p class="status" id="apSt" role="status" aria-live="polite"></p>
@@ -5011,7 +5066,7 @@ async function aGenerate(){
   const tr=[];
   if(AM.mode!=='amb'){const m=await aMusic(AM.mus,dur);chk();if(m)tr.push({buf:m,gain:voice?.32:1})}
   if(amb!=='none'){tr.push({buf:await sndRender(amb,dur),gain:AM.mode==='amb'?1:.55});chk()}
-  if(voice)tr.push({buf:voice,at:.6,gain:1.6});
+  if(voice)tr.push({buf:voice,at:.6,gain:1});
   if(AM.fxIn!=='none')tr.push({buf:await sndBuf(AM.fxIn),at:0,gain:.9});
   if(AM.fxOut!=='none'){const b=await sndBuf(AM.fxOut);tr.push({buf:b,at:Math.max(0,dur-b.duration-.25),gain:.9})}
   aProg(85,'Mixage…');const buf=await aMix(tr,dur);chk();
@@ -5027,7 +5082,9 @@ ap.addEventListener('click',e=>{
  const a=t.closest('[data-aapp]');if(a){const id=a.dataset.aapp;if(id==='audio')return;if(AM.busy){aStatus('Un audio est en cours : arrêtez-le d\'abord.','err');return}closeAPage();if(id!=='poster')setTimeout(()=>APPACT[id]?.(),160);return}
  if(t.closest('[data-amenu]')){openApps();return}
  const tb=t.closest('[data-atab]');if(tb){if(AM.busy)return;aStop();ap.hidden=true;ap.classList.remove('open');APPACT[tb.dataset.atab]?.();return}
- const seg=t.closest('.exopt .btn');if(seg){const id=seg.parentElement.id,v=seg.dataset.v;if(id==='ap-mode'){AM.mode=v;if(v==='voice'&&AM.mus==='afro')AM.mus='chill'}else if(id==='ap-dur')AM.dur=+v;aRender();return}
+ const seg=t.closest('.exopt .btn');if(seg){const id=seg.parentElement.id,v=seg.dataset.v;if(id==='ap-mode'){AM.mode=v;if(v==='voice'&&AM.mus==='afro')AM.mus='chill'}else if(id==='ap-dur')AM.dur=+v;else if(id==='ap-vg'){AM.vg=v;if(voixDe(AM.voice).g!==v)AM.voice=VOIX.find(x=>x.g===v).id}else if(id==='ap-vst')AM.vstyle=v;aRender();return}
+ const vc=t.closest('[data-avoice]');if(vc){AM.voice=vc.dataset.avoice;ap.querySelectorAll('[data-avoice]').forEach(b=>{const on=b.dataset.avoice===AM.voice;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)});if(!t.closest('[data-avprev]'))return}
+ const pv=t.closest('[data-avprev]');if(pv){vPreview(pv.dataset.avprev);return}
  if(t.closest('[data-aposter]')){AM.text=posterText();aRender();return}
  const c=t.closest('[data-acat]');if(c){AM.cat=c.dataset.acat;aRender();return}
  const p=t.closest('[data-aplay]');if(p){aPlay(p.dataset.aplay);return}
@@ -5038,7 +5095,7 @@ ap.addEventListener('click',e=>{
  const dl=t.closest('[data-adl]');if(dl){const r=AM.res[+dl.dataset.adl];saveFiles([{blob:r.blob,name:`${fileSlug()}-audio.wav`}]).catch(err=>aStatus(errMsg(err),'err'))}
 });
 ap.addEventListener('change',e=>{const id=e.target.id,v=e.target.value;if(id==='apMus')AM.mus=v;else if(id==='apAmb')AM.amb=v;else if(id==='apIn')AM.fxIn=v;else if(id==='apOut')AM.fxOut=v;else return;if(['apIn','apOut'].includes(id)&&v!=='none')aPlay(v)});
-ap.addEventListener('input',e=>{if(e.target.id==='apText'){AM.text=e.target.value;const c=ap.querySelector('#apCount');if(c)c.textContent=AM.text.length+'/1200'}});
+ap.addEventListener('input',e=>{if(e.target.id==='apSpeed'){AM.vspeed=+e.target.value;const o=ap.querySelector('#apSpeedV');if(o)o.textContent=vSpeedTxt(AM.vspeed);return}if(e.target.id==='apText'){AM.text=e.target.value;const c=ap.querySelector('#apCount');if(c)c.textContent=AM.text.length+'/1200'}});
 ap.addEventListener('keydown',e=>{if(e.key==='Escape'&&apps.hidden){e.stopPropagation();closeAPage()}});
 APPACT.audio=openAPage;
 apps.addEventListener('click',e=>{const b=e.target.closest('[data-app]');if(!b||ap.hidden||b.dataset.app==='audio')return;
@@ -5313,9 +5370,9 @@ function ppRender(){
      ${PP.mode==='cutout'&&r.poster?`<button class="btn" data-player>${I('plus8',14)}<span>Sujet seul en calque</span></button>`:''}
      ${PP.mode==='erase'?`<button class="btn" data-pmore>${I('erase8',14)}<span>Continuer à effacer</span></button>`:''}
      <button class="btn" data-pdl>${I('download',14)}<span>Télécharger (PNG)</span></button></div>`
-    :`${PP.mode==='erase'&&src?`<h2 class="vp-gh">Peignez sur l'objet à effacer</h2><div class="pp-stage" style="aspect-ratio:${src.width}/${src.height};--ar:${src.width/src.height}"><canvas id="ppCv" width="${src.width}" height="${src.height}" aria-label="Image : peignez sur l'objet à effacer"></canvas></div>`
+    :`${PP.mode==='erase'&&src?`<h2 class="vp-gh">Peignez sur l'objet à effacer</h2><div class="pp-stage${PP.busy?' scanning':''}" style="aspect-ratio:${src.width}/${src.height};--ar:${src.width/src.height}"><canvas id="ppCv" width="${src.width}" height="${src.height}" aria-label="Image : peignez sur l'objet à effacer"></canvas></div>`
      :`<h2 class="vp-gh">Comment ça marche</h2><div class="fs-steps">${M.steps.map((s,i)=>`<div class="fs-step"><b>${i+1}</b><span>${s}</span></div>`).join('')}</div>
-      <div class="fs-preview">${src?`<img src="${src.toDataURL('image/jpeg',.85)}" alt="Image de départ">`:''}</div>`}`}
+      <div class="fs-preview">${src?`<span class="fs-scan${PP.busy?' scanning':''}"><img src="${src.toDataURL('image/jpeg',.85)}" alt="Image de départ"></span>`:''}</div>`}`}
    </div>
   </div>
  </section>`;
@@ -5338,7 +5395,7 @@ function ppStage(){
 async function ppInpaint(src,mask){
  const W=src.width,H=src.height,b=maskBox(mask);if(!b)throw {user:'Peignez d\'abord sur l\'objet à effacer.'};
  const g0=Math.max(6,Math.round(Math.max(W,H)/90)),{hole:m2,alpha:ma}=holeMasks(mask,g0);
- const side=Math.max(b.w,b.h)*1.6+g0*6,cx=b.x+b.w/2,cy=b.y+b.h/2,r={x:Math.max(0,cx-side/2),y:Math.max(0,cy-side/2)};r.w=Math.min(W-r.x,side);r.h=Math.min(H-r.y,side);
+ const side=Math.max(b.w,b.h)*1.75+g0*5,cx=b.x+b.w/2,cy=b.y+b.h/2,r={x:Math.max(0,cx-side/2),y:Math.max(0,cy-side/2)};r.w=Math.min(W-r.x,side);r.h=Math.min(H-r.y,side);
  const patch=await inpaintCrop(src,m2,r),pc=mkC(W,H),pg=pc.getContext('2d');pg.drawImage(patch,r.x,r.y);pg.globalCompositeOperation='destination-in';pg.drawImage(ma,0,0);
  const full=mkC(W,H),fg=full.getContext('2d');fg.drawImage(src,0,0);fg.drawImage(pc,0,0);
  return {full,patch:pc};
@@ -5692,6 +5749,148 @@ function rasterBake(el){
  const c=mkC(),g=c.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(src,sx,sy,sw,sh,ax,ay,sw*O.t,sh*O.t);
  const nk=rid();imgs[nk]=c;el.src=nk;el.x=0;el.y=0;calcBB(el);
  el.o0=O.k;el.o0t=O.t;el.o0bb=O.bb;el.o0for=nk;el.dirty=true;render();
+}
+
+/* ================= Lot 23 : voix off naturelles (Piper), choix de la voix, du genre et du style =================
+   Voix neuronales Piper (rhasspy/piper-voices) : bien plus naturelles que l'ancienne voix MMS.
+   Tout tourne dans le navigateur ; chaque voix (63 à 77 Mo) se télécharge une seule fois, à sa première utilisation. */
+const PIPER_HF='https://huggingface.co/rhasspy/piper-voices/resolve/main/fr/fr_FR/';
+const PIPER_PH='https://cdn.jsdelivr.net/npm/@diffusionstudio/vits-web@1.0.3/dist/piper-DeOu3H9E.js';
+const PIPER_PHB='https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize';
+/* g = genre ; m = fichier du modèle ; s = numéro de la personne dans un modèle à plusieurs voix */
+const VOIX=[
+ {id:'claire',n:'Claire',g:'f',d:'Claire et souriante',m:'siwis/medium/fr_FR-siwis-medium',mo:63,lic:'SIWIS (CC-BY 4.0)'},
+ {id:'jessica',n:'Jessica',g:'f',d:'Douce et posée',m:'upmc/medium/fr_FR-upmc-medium',s:0,mo:77,lic:'UPMC (CC-BY-SA 4.0)'},
+ {id:'lea',n:'Léa',g:'f',d:'Naturelle, voix de conteuse',m:'mls/medium/fr_FR-mls-medium',s:34,mo:77,k:1.1,nw:.45,ns:.55,lic:'MLS (CC-BY 4.0)'},
+ {id:'sophie',n:'Sophie',g:'f',d:'Vive et dynamique',m:'mls/medium/fr_FR-mls-medium',s:88,mo:77,k:.95,nw:.45,ns:.55,lic:'MLS (CC-BY 4.0)'},
+ {id:'pierre',n:'Pierre',g:'h',d:'Grave et assurée',m:'upmc/medium/fr_FR-upmc-medium',s:1,mo:77,lic:'UPMC (CC-BY-SA 4.0)'},
+ {id:'marc',n:'Marc',g:'h',d:'Calme et posée',m:'mls/medium/fr_FR-mls-medium',s:13,mo:77,k:0.78,nw:.45,ns:.55,lic:'MLS (CC-BY 4.0)'},
+ {id:'thomas',n:'Thomas',g:'h',d:'Naturelle, ton de tous les jours',m:'mls/medium/fr_FR-mls-medium',s:52,mo:77,k:.8,nw:.45,ns:.55,lic:'MLS (CC-BY 4.0)'},
+ {id:'bruno',n:'Bruno',g:'h',d:'Très grave, style radio',m:'mls/medium/fr_FR-mls-medium',s:27,mo:77,k:0.7,nw:.45,ns:.55,lic:'MLS (CC-BY 4.0)'}
+];
+/* styles : [vitesse (length_scale), variation de la voix (noise_scale), variation du rythme (noise_w), pause entre phrases] */
+const VSTYLE=[
+ ['natural','Naturel',[1,.667,.8,.34]],
+ ['pub','Publicité',[.9,.72,.9,.24]],
+ ['warm','Chaleureux',[1.05,.74,.95,.4]],
+ ['calm','Narration posée',[1.13,.6,.72,.5]]
+];
+const voixDe=id=>VOIX.find(v=>v.id===id)||VOIX[0];
+async function vFetch(url,label,mo,prog){
+ const cache=self.caches?await caches.open('atelier-ia-modeles'):null;
+ let r=cache&&await cache.match(url);
+ if(!r){const res=await fetch(url);if(!res.ok)throw new Error('Téléchargement impossible ('+res.status+')');
+  const total=+res.headers.get('content-length')||mo*1e6,rd=res.body.getReader(),parts=[];let got=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;prog&&prog(got/total,`${label} : ${(got/1e6).toFixed(0)} / ${(total/1e6).toFixed(0)} Mo (une seule fois)`)}
+  r=new Response(new Blob(parts));if(cache)try{await cache.put(url,r.clone())}catch(_){}}
+ return r;
+}
+let phMod=null;
+async function vPhon(text,lang){
+ phMod=phMod||import(PIPER_PH).catch(e=>{phMod=null;throw e});
+ const {createPiperPhonemize}=await phMod;
+ return await new Promise((ok,ko)=>{let done=false;
+  createPiperPhonemize({print:l=>{if(done)return;try{const j=JSON.parse(l);if(j.phoneme_ids){done=true;ok(j.phoneme_ids)}}catch(_){}},
+   printErr:l=>{if(/error/i.test(l)&&!done){done=true;ko(new Error(l))}},
+   locateFile:f=>f.endsWith('.wasm')?PIPER_PHB+'.wasm':f.endsWith('.data')?PIPER_PHB+'.data':f})
+  .then(m=>{m.callMain(['-l',lang,'--input',JSON.stringify([{text}]),'--espeak_data','/espeak-ng-data']);setTimeout(()=>{if(!done){done=true;ko(new Error('Phonèmes introuvables'))}},20000)}).catch(ko)});
+}
+const vSess={};
+async function vModel(v,prog){
+ if(!vSess[v.m])vSess[v.m]=(async()=>{
+  const o=await ortLib();
+  const cfg=await (await vFetch(PIPER_HF+v.m+'.onnx.json','Réglages de la voix',.01)).json();
+  const buf=new Uint8Array(await (await vFetch(PIPER_HF+v.m+'.onnx','Voix '+v.n,v.mo,prog)).arrayBuffer());
+  prog&&prog(1,'Préparation de la voix…');
+  return {o,cfg,s:await o.InferenceSession.create(buf,{executionProviders:['wasm'],graphOptimizationLevel:'all'})};
+ })().catch(e=>{delete vSess[v.m];throw e});
+ return vSess[v.m];
+}
+/* texte écrit → texte à lire (heures, prix, sigles courants) */
+function vClean(t){
+ return String(t).replace(/\s+/g,' ')
+  .replace(/(\d)\s?h\s?(\d\d)\b/gi,'$1 heures $2').replace(/(\d)\s?h\b/gi,'$1 heures')
+  .replace(/(\d)\s?(F\s?CFA|FCFA|XOF)\b/gi,'$1 francs CFA').replace(/(\d)\s?F\b/g,'$1 francs')
+  .replace(/(\d)\s?%/g,'$1 pour cent').replace(/(\d)\s?€/g,'$1 euros').replace(/\s?&\s?/g,' et ')
+  .replace(/\bwhatsapp\b/gi,'ouatsappe').replace(/\bRDV\b/g,'rendez-vous').replace(/\bN°\s?/g,'numéro ')
+  .replace(/([!?…])\1+/g,'$1').trim();
+}
+function vSplit(t){
+ const out=[];for(const s of t.split(/(?<=[.!?…:;])\s+/)){if(!s.trim())continue;
+  if(s.length<=220){out.push(s.trim());continue}
+  let cur='';for(const w of s.split(/(?<=,)\s+|\s+/)){if((cur+' '+w).length>200&&cur){out.push(cur.trim());cur=w}else cur+=(cur?' ':'')+w}if(cur.trim())out.push(cur.trim())}
+ return out.slice(0,30);
+}
+/* voix off complète : phrases lues une par une, pauses naturelles, son nettoyé et mis au bon niveau */
+async function piperSpeak(text,o={}){
+ const v=voixDe(o.voice),st=(VSTYLE.find(s=>s[0]===o.style)||VSTYLE[0])[2],speed=+o.speed||1,prog=o.prog||(()=>{});
+ const {o:ort,cfg,s}=await vModel(v,(p,m)=>prog(p*80,m));
+ const sr=cfg.audio.sample_rate,parts=vSplit(vClean(text));if(!parts.length)throw {user:'Le texte est vide.'};
+ const chunks=[];
+ for(let i=0;i<parts.length;i++){
+  if(o.stop?.())throw {user:'Arrêté.'};
+  prog(80+i/parts.length*17,`La voix de ${v.n} lit votre texte… (${i+1}/${parts.length})`);
+  const ids=await vPhon(parts[i],cfg.espeak.voice);
+  const feeds={input:new ort.Tensor('int64',BigInt64Array.from(ids.map(BigInt)),[1,ids.length]),input_lengths:new ort.Tensor('int64',BigInt64Array.from([BigInt(ids.length)]),[1]),
+   scales:new ort.Tensor('float32',Float32Array.from([v.ns??st[1],st[0]*(v.k||1)/speed,Math.min(st[2],v.nw??9)]),[3])};
+  if(cfg.num_speakers>1)feeds.sid=new ort.Tensor('int64',BigInt64Array.from([BigInt(v.s||0)]),[1]);
+  const r=await s.run(feeds),a=r[s.outputNames[0]].data;
+  /* retire le silence du début et de la fin de chaque phrase, puis pause selon la ponctuation */
+  let b=0,e=a.length-1;const th=.012;while(b<e&&Math.abs(a[b])<th)b++;while(e>b&&Math.abs(a[e])<th)e--;
+  b=Math.max(0,b-Math.round(sr*.02));e=Math.min(a.length-1,e+Math.round(sr*.06));
+  /* silences trop longs au milieu d'une phrase ramenés à 0,22 s (débit naturel) */
+  {const seg=a.slice(b,e+1),keep=[],W=Math.round(sr*.01),maxS=Math.round(sr*.3/W),tgt=Math.round(sr*.22/W);let run=[];
+   for(let i=0;i<seg.length;i+=W){const f=seg.subarray(i,i+W);let m=0;for(const x of f)m=Math.max(m,Math.abs(x));
+    if(m<th*1.5){run.push(f);continue}
+    if(run.length>maxS){const h=tgt>>1;keep.push(...run.slice(0,h),...run.slice(run.length-(tgt-h)))}else keep.push(...run);run=[];keep.push(f)}
+   keep.push(...run.slice(0,tgt));const n2=keep.reduce((t,f)=>t+f.length,0),o2=new Float32Array(n2);let q2=0;for(const f of keep){o2.set(f,q2);q2+=f.length}
+   chunks.push(o2)}
+  const end=parts[i].slice(-1),gap=end==='?'||end==='!'?st[3]*.85:end===','||end===':'?st[3]*.6:st[3];
+  if(i<parts.length-1)chunks.push(new Float32Array(Math.round(sr*gap/speed)));
+ }
+ const n=chunks.reduce((t,c)=>t+c.length,0),lead=Math.round(sr*.08),ctx=new OfflineAudioContext(1,n+lead*2,sr),buf=ctx.createBuffer(1,n+lead*2,sr),d=buf.getChannelData(0);
+ let p=lead;for(const c of chunks){d.set(c,p);p+=c.length}
+ /* chaîne de studio légère : coupe le grave inutile, un peu de présence, compression douce */
+ const src=ctx.createBufferSource();src.buffer=buf;
+ const hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=75;hp.Q.value=.7;
+ const pr=ctx.createBiquadFilter();pr.type='peaking';pr.frequency.value=3200;pr.Q.value=.9;pr.gain.value=2.2;
+ const lo=ctx.createBiquadFilter();lo.type='lowshelf';lo.frequency.value=180;lo.gain.value=v.g==='h'?1.5:.5;
+ const cp=ctx.createDynamicsCompressor();cp.threshold.value=-22;cp.knee.value=10;cp.ratio.value=2.6;cp.attack.value=.006;cp.release.value=.16;
+ src.connect(hp);hp.connect(lo);lo.connect(pr);pr.connect(cp);cp.connect(ctx.destination);src.start(0);
+ const out=await ctx.startRendering(),od=out.getChannelData(0);
+ let pk=0;for(let i=0;i<od.length;i++)pk=Math.max(pk,Math.abs(od[i]));const g=pk>0?.89/pk:1;
+ const fade=Math.round(sr*.01);for(let i=0;i<od.length;i++){let k=g;if(i<fade)k*=i/fade;if(i>od.length-fade)k*=(od.length-i)/fade;od[i]*=k}
+ prog(100,'Voix prête.');
+ return out;
+}
+/* l'ancienne fonction de voix passe désormais par Piper ; MMS reste en secours si Piper ne se charge pas */
+const makeVoiceMMS=makeVoice;
+makeVoice=async function(text,o){
+ if(hosted)throw {user:'Sur claude.ai, les voix ne peuvent pas se télécharger. Utilisez la version en ligne (lien d\'installation).'};
+ const opt=Object.assign({voice:(typeof AM!=='undefined'&&AM.voice)||'claire',style:(typeof AM!=='undefined'&&AM.vstyle)||'natural',speed:(typeof AM!=='undefined'&&AM.vspeed)||1,prog:(p,m)=>{try{stProg(p,m)}catch(_){}}},o||{});
+ try{return await piperSpeak(text,opt)}
+ catch(e){if(e?.user)throw e;console.warn('Voix Piper indisponible, voix de secours',e);return await makeVoiceMMS(text)}
+};
+
+/* ---------- choix de la voix dans la page Audio ---------- */
+const vSpeedTxt=s=>s<.95?'Plus lente':s>1.05?'Plus rapide':'Normale';
+function vPickHtml(){
+ const list=VOIX.filter(v=>v.g===AM.vg);
+ return `<h3 class="vp-h">Voix</h3>
+ <div class="exl"><span class="pl">Genre</span>${segH('ap-vg',[['f','Femme'],['h','Homme']],AM.vg)}</div>
+ <div class="vx-list" role="radiogroup" aria-label="Voix">${list.map(v=>`<div class="vx${v.id===AM.voice?' on':''}" role="radio" tabindex="0" aria-checked="${v.id===AM.voice}" data-avoice="${v.id}"><span class="vx-av" aria-hidden="true">${v.n[0]}</span><span class="vx-tx"><b>${v.n}</b><small>${v.d}</small></span><button type="button" class="ib vx-play" data-avprev="${v.id}" aria-label="Écouter ${v.n}">${AM.prev===v.id?'<span class="vx-ld"></span>':I('play8',14)}</button></div>`).join('')}</div>
+ <div class="exl col"><span class="pl">Style de lecture</span>${segH('ap-vst',VSTYLE.map(s=>[s[0],s[1]]),AM.vstyle)}</div>
+ <div class="exl"><span class="pl">Vitesse</span><input type="range" id="apSpeed" min=".8" max="1.2" step=".05" value="${AM.vspeed}" aria-label="Vitesse de lecture"><output id="apSpeedV">${vSpeedTxt(AM.vspeed)}</output></div>
+ <p class="note">La durée suit la voix. Chaque voix (63 à 77 Mo) se télécharge une seule fois, à sa première écoute. Voix Piper : ${[...new Set(VOIX.map(v=>v.lic))].join(', ')}.</p>`;
+}
+let vPrevAudio=null;
+async function vPreview(id){
+ if(AM.busy||AM.prev)return;const v=voixDe(id);AM.prev=id;aRender();
+ try{vPrevAudio?.pause();
+  const txt=AM.text.trim()?AM.text.trim().split(/(?<=[.!?…])\s+/)[0].slice(0,160):`Bonjour, je suis ${v.n}. Voici comment je lis votre annonce : grande soirée ce samedi au Baobab Lounge !`;
+  const buf=await piperSpeak(txt,{voice:id,style:AM.vstyle,speed:AM.vspeed,prog:(p,m)=>aStatus(m+(p<100?` (${Math.round(p)} %)`:''))});
+  vPrevAudio=new Audio(URL.createObjectURL(wavBlob(buf)));vPrevAudio.play().catch(()=>{});AM.prev=null;aRender();aStatus(`Écoute : ${v.n}, ${VSTYLE.find(s=>s[0]===AM.vstyle)[1].toLowerCase()}.`,'ok');
+ }catch(e){console.warn(e);AM.prev=null;aRender();aStatus(e?.user||'La voix n\'a pas pu se charger : '+String(e?.message||e).slice(0,140),'err')}
 }
 
 async function boot(){
