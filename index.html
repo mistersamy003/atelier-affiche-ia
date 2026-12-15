@@ -852,6 +852,25 @@ kbd{font:600 12px/1 ui-monospace,monospace;background:var(--field);border:1px so
 .snd-dl{flex:none}
 .ap-r{background:var(--solid)}.ap-r audio{display:block;width:100%;padding:10px 10px 0;box-sizing:border-box}
 @media (max-width:760px){.ap-lib{grid-template-columns:1fr}}
+
+/* lot 13 : page collage */
+.cp-pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
+.cp-pic{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:#111}
+.cp-pic img{width:100%;height:100%;object-fit:cover;display:block}
+.cp-pic b{position:absolute;left:5px;bottom:4px;font-size:11px;color:#fff;background:rgba(0,0,0,.55);border-radius:5px;padding:1px 5px}
+.cp-pic .vx{position:absolute;top:3px;right:3px}
+.cp-add{aspect-ratio:1;min-height:0}
+.cp-bgs{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.cp-bg{width:30px;height:30px;border-radius:50%;border:2px solid var(--line,rgba(127,127,127,.35));cursor:pointer;padding:0;transition:transform 120ms ease}
+.cp-bg.on{outline:2px solid var(--pri);outline-offset:2px}
+.cp-bg:active{transform:scale(.94)}
+.cp-any{position:relative;display:inline-block;background:conic-gradient(#ef4444,#f59e0b,#84cc16,#06b6d4,#6366f1,#d946ef,#ef4444)}.cp-any input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
+.cp-prev{position:relative;display:flex;justify-content:center;background:repeating-conic-gradient(rgba(127,127,127,.12) 0 25%,transparent 0 50%) 0 0/20px 20px;border-radius:16px;padding:16px}
+.cp-prev canvas{max-width:100%;max-height:62vh;border-radius:6px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.cp-ex{position:absolute;top:24px;left:24px;font-style:normal;font-size:11px;font-weight:700;color:#fff;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:6px}
+.cp-th{aspect-ratio:auto;background:none;display:flex;justify-content:center;padding:10px 10px 0}
+.cp-th img{width:auto;max-width:100%;height:auto;max-height:180px;object-fit:contain;border-radius:4px}
+.vp-form .exl .pl output{float:right;color:inherit}
 </style>
 </head>
 <body>
@@ -4957,6 +4976,101 @@ async function vFxTrack(anim,dur,music){
  for(const [k,t] of cue){const b=await sndBuf(k),m=sndMeta(k);tr.push({buf:b,at:t-(m.pk||0)-.05,gain:music?1.15:.9})}
  return aMix(tr,dur);
 }
+
+/* ================= Lot 13 : page « Créateur de collages photo » (plein écran, aperçu en direct) ================= */
+Object.assign(LAYOUTS,{
+ '3h':[[0,0,100/3,100],[100/3,0,100/3,100],[200/3,0,100/3,100]],
+ '4l':[[0,0,60,100],[60,0,40,100/3],[60,100/3,40,100/3],[60,200/3,40,100/3]],
+ '4t':[[0,0,100,45],[0,45,100/3,55],[100/3,45,100/3,55],[200/3,45,100/3,55]],
+ '5c':[[0,0,50,50],[50,0,50,50],[0,50,50,50],[50,50,50,50],[25,25,50,50]],
+ '7m':[[0,0,50,50],[50,0,25,25],[75,0,25,25],[50,25,50,25],[0,50,25,50],[25,50,25,50],[50,50,50,50]]
+});
+const LAYN={'2h':'Duo côte à côte','2v':'Duo empilé','3a':'Une grande + deux','3v':'Trois bandes','3h':'Trois colonnes','4g':'Grille de 4','4b':'Une grande + trois','4l':'Grande à gauche','4t':'Bandeau + trois','5m':'Mosaïque de 5','5c':'Quatre + centre','6g':'Grille de 6','7m':'Mosaïque de 7','9g':'Grille de 9'};
+const CFMT=[['1080x1350','4:5'],['1080x1080','1:1'],['1080x1920','9:16'],['1920x1080','16:9']];
+const COL={lay:'4g',fmt:'1080x1350',gap:16,rad:12,bg:'#ffffff',pics:[],ver:0};
+let colEx=null;const colThumbs={};
+async function colExamples(){if(colEx)return colEx;const ks=['photo','produit','cuisine','portrait','soiree','luxe','nature','neon','aquarelle'];
+ colEx=(await Promise.all(ks.filter(k=>IEX[k]).map(k=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=IEX[k]})))).filter(Boolean);return colEx}
+function colCells(lay,W,H,gap){return (LAYOUTS[lay]||LAYOUTS['4g']).map(([cx,cy,cw,ch])=>[cx/100*(W-gap)+gap,cy/100*(H-gap)+gap,cw/100*(W-gap)-gap,ch/100*(H-gap)-gap])}
+function colDraw(c,lay,gap,rad,bg,pics,scale=1){
+ const g=c.getContext('2d'),W=c.width,H=c.height;g.fillStyle=bg;g.fillRect(0,0,W,H);
+ colCells(lay,W,H,gap*scale).forEach(([x,y,w,h],i)=>{if(w<=1||h<=1)return;g.save();const r=Math.min(rad*scale,w/2,h/2);g.beginPath();g.roundRect?g.roundRect(x,y,w,h,r):g.rect(x,y,w,h);g.clip();
+  const p=pics[i%Math.max(1,pics.length)];if(p&&pics.length)coverDraw(g,p,x,y,w,h);else{g.fillStyle='rgba(127,127,127,.28)';g.fillRect(x,y,w,h)}g.restore()});
+}
+const colSrc=()=>COL.pics.length?COL.pics:(colEx||[]);
+function colThumb(lay){const key=lay+'|'+COL.ver+'|'+COL.bg+'|'+COL.fmt;if(colThumbs[key])return colThumbs[key];const [W,H]=COL.fmt.split('x').map(Number),s=200/Math.max(W,H),c=mkC(Math.round(W*s),Math.round(H*s));colDraw(c,lay,COL.gap,COL.rad,COL.bg,colSrc(),s);return colThumbs[key]=c.toDataURL('image/jpeg',.8)}
+function colPreview(){const cv=cp.querySelector('#cpCv');if(!cv)return;const [W,H]=COL.fmt.split('x').map(Number),s=Math.min(1,900/Math.max(W,H));cv.width=Math.round(W*s);cv.height=Math.round(H*s);colDraw(cv,COL.lay,COL.gap,COL.rad,COL.bg,colSrc(),s)}
+const cp=document.createElement('div');cp.id='cpage';cp.className='vpage';cp.hidden=true;cp.setAttribute('role','dialog');cp.setAttribute('aria-modal','true');cp.setAttribute('aria-labelledby','cpT');
+document.body.appendChild(cp);
+function cRender(){
+ const n=(LAYOUTS[COL.lay]||[]).length,ex=!COL.pics.length;
+ cp.innerHTML=`<aside class="vp-side"><div class="vp-brand"><button class="logo" data-capp="poster" aria-label="Retour à l'éditeur">${I('spark',18)}</button><b>Atelier IA</b></div><nav class="apps-list">${APPS.map(a=>a.h?`<h3>${a.h}</h3>`:`<button type="button" class="app8${a.id==='collage'?' cur':''}" data-capp="${a.id}"${a.id==='collage'?' aria-current="page"':''}><span class="ai8">${I(a.ic,18)}</span><span class="tx8"><b>${a.t}</b></span></button>`).join('')}</nav></aside>
+ <section class="vp-main">
+  <header class="vp-hd"><button class="ib vp-menu" data-cmenu aria-label="Toutes les fonctionnalités">${I('menu8',20)}</button><div><h1 id="cpT">Créateur de collages photo gratuit</h1>
+   <p>Ajoutez vos photos, choisissez une disposition : l'aperçu se met à jour en direct. Le collage s'ouvre ensuite dans l'éditeur, où chaque case reste modifiable.</p></div>
+   <button class="btn vp-back" data-capp="poster">${I('poster',16)}<span>Retour à l'éditeur</span></button></header>
+  <div class="vp-grid">
+   <div class="vp-form card">
+    <h3 class="vp-h">Vos photos</h3>
+    <div class="cp-pics">${COL.pics.map((p,i)=>`<span class="cp-pic"><img src="${p.thumb}" alt="Photo ${i+1}"><b>${i+1}</b><button type="button" class="vx" data-cdel="${i}" aria-label="Retirer la photo ${i+1}">×</button></span>`).join('')}
+     <button type="button" class="vref cp-add" data-cadd aria-label="Ajouter des photos">${I('plus8',22)}<span>Ajouter</span></button></div>
+    <p class="note">${COL.pics.length?`${COL.pics.length} photo${COL.pics.length>1?'s':''}, placée${COL.pics.length>1?'s':''} dans l'ordre. ${COL.pics.length<n?`La disposition a ${n} cases : les photos se répètent.`:''}`:'Sans photo, l\'aperçu montre des images d\'exemple ; le collage aura des cases vides à remplir dans l\'éditeur.'}</p>
+    ${COL.pics.length?`<button type="button" class="btn wide" data-cclr style="margin-top:8px">Retirer toutes les photos</button>`:''}
+    <div class="exl"><span class="pl">Format</span>${segH('cp-fmt',CFMT,COL.fmt)}</div>
+    <div class="exl"><span class="pl">Espacement <output id="cpGapV">${COL.gap} px</output></span><input type="range" id="cpGap" min="0" max="60" value="${COL.gap}" aria-label="Espacement"></div>
+    <div class="exl"><span class="pl">Arrondi <output id="cpRadV">${COL.rad} px</output></span><input type="range" id="cpRad" min="0" max="80" value="${COL.rad}" aria-label="Arrondi"></div>
+    <div class="exl"><span class="pl">Couleur du fond</span><div class="cp-bgs">${['#ffffff','#111111','#f5efe6','#fde68a','#fecaca','#bfdbfe','#d9f99d'].map(c=>`<button type="button" class="cp-bg${COL.bg===c?' on':''}" data-cbg="${c}" style="background:${c}" aria-label="Fond ${c}" aria-pressed="${COL.bg===c}"></button>`).join('')}<label class="cp-bg cp-any" title="Autre couleur"><input type="color" id="cpBg" value="${COL.bg}" aria-label="Autre couleur"></label></div></div>
+    <button class="btn pri wide vp-go" id="cpGo">${I('collage',18)}<span>Ouvrir dans l'éditeur</span></button>
+    <p class="status" id="cpSt" role="status" aria-live="polite"></p>
+   </div>
+   <div class="vp-gal">
+    <h2 class="vp-gh">Aperçu · ${esc(LAYN[COL.lay]||'')} · ${COL.fmt.replace('x',' × ')}</h2>
+    <div class="cp-prev"><canvas id="cpCv" aria-label="Aperçu du collage"></canvas>${ex?'<em class="cp-ex">Images d\'exemple</em>':''}</div>
+    <h2 class="vp-gh" style="margin-top:22px">Dispositions</h2>
+    <div class="vp-cards cp-cards">${Object.keys(LAYOUTS).map(k=>`<button type="button" class="vp-c${COL.lay===k?' on':''}" data-clay="${k}" aria-pressed="${COL.lay===k}"><span class="vp-th cp-th"><img src="${colThumb(k)}" alt="" loading="lazy"></span><span class="vp-cn"><b>${esc(LAYN[k]||k)}</b><small>${LAYOUTS[k].length} photos</small></span></button>`).join('')}</div>
+   </div>
+  </div>
+ </section>`;
+ colPreview();
+}
+function cStatus(t,k){const s=cp.querySelector('#cpSt');if(s){s.textContent=t||'';s.className='status'+(k?' '+k:'')}}
+async function openCPage(){if(!apps.hidden)closeApps(false);[vp,ip,ap].forEach(x=>{if(!x.hidden){x.hidden=true;x.classList.remove('open')}});aStop?.();await colExamples();cRender();cp.hidden=false;document.body.classList.add('vp-on');requestAnimationFrame(()=>cp.classList.add('open'))}
+function closeCPage(){if(cp.hidden)return;cp.classList.remove('open');document.body.classList.remove('vp-on');setTimeout(()=>{if(!cp.classList.contains('open'))cp.hidden=true},220);$('#appsBtn')?.focus()}
+function cMake(){
+ const [W,H]=COL.fmt.split('x').map(Number),cells=LAYOUTS[COL.lay]||LAYOUTS['4g'],gap=COL.gap,pics=COL.pics;
+ newDoc(W,H,COL.bg);
+ cells.forEach(([cx,cy,cw,ch],i)=>{
+  const x=cx/100*(W-gap)+gap,y=cy/100*(H-gap)+gap,w=cw/100*(W-gap)-gap,h=ch/100*(H-gap)-gap;
+  const el=normEl({type:'image',role:'photo '+(i+1),x:x/W*100,y:y/H*100,w:w/W*100,h:h/H*100},'user');
+  el.r=+(COL.rad/(2*Math.min(w,h))*100).toFixed(2);
+  const p=pics.length?pics[i%pics.length]:null;if(p){const id=uid();imgs[id]=p;el.src=id}
+  S.els.push(el);
+ });
+ sel=null;$('#sampleTag').textContent=`Collage ${cells.length} photos`;commit();buildLayers();buildProps();render();
+ closeCPage();if(phone.matches)mtab('poster');
+ toast(`Collage créé : ${cells.length} cases. Touchez une case pour la déplacer, la redimensionner ou changer sa photo.`);
+}
+const reThumbs=()=>{for(const k in colThumbs)delete colThumbs[k]};
+cp.addEventListener('click',async e=>{
+ const t=e.target;
+ const a=t.closest('[data-capp]');if(a){const id=a.dataset.capp;if(id==='collage')return;closeCPage();if(id!=='poster')setTimeout(()=>APPACT[id]?.(),160);return}
+ if(t.closest('[data-cmenu]')){openApps();return}
+ if(t.closest('[data-cadd]')){const im=await pickImgs(true);if(!im.length)return;COL.pics.push(...im.slice(0,20-COL.pics.length));COL.ver++;reThumbs();cRender();cStatus(`${im.length} photo${im.length>1?'s':''} ajoutée${im.length>1?'s':''}.`,'ok');return}
+ const d=t.closest('[data-cdel]');if(d){COL.pics.splice(+d.dataset.cdel,1);COL.ver++;reThumbs();cRender();return}
+ if(t.closest('[data-cclr]')){COL.pics=[];COL.ver++;reThumbs();cRender();return}
+ const l=t.closest('[data-clay]');if(l){COL.lay=l.dataset.clay;cRender();return}
+ const b=t.closest('[data-cbg]');if(b){COL.bg=b.dataset.cbg;reThumbs();cRender();return}
+ const seg=t.closest('.exopt .btn');if(seg&&seg.parentElement.id==='cp-fmt'){COL.fmt=seg.dataset.v;reThumbs();cRender();return}
+ if(t.closest('#cpGo'))cMake();
+});
+cp.addEventListener('input',e=>{const id=e.target.id;
+ if(id==='cpGap'||id==='cpRad'){const v=+e.target.value;if(id==='cpGap')COL.gap=v;else COL.rad=v;cp.querySelector(id==='cpGap'?'#cpGapV':'#cpRadV').textContent=v+' px';colPreview()}
+ else if(id==='cpBg'){COL.bg=e.target.value;colPreview()}});
+cp.addEventListener('change',e=>{if(['cpGap','cpRad','cpBg'].includes(e.target.id)){reThumbs();cRender()}});
+cp.addEventListener('keydown',e=>{if(e.key==='Escape'&&apps.hidden){e.stopPropagation();closeCPage()}});
+APPACT.collage=openCPage;
+apps.addEventListener('click',e=>{const b=e.target.closest('[data-app]');if(!b||cp.hidden||b.dataset.app==='collage')return;cp.classList.remove('open');document.body.classList.remove('vp-on');cp.hidden=true},true);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-st="collage"]');if(!b)return;e.stopImmediatePropagation();e.preventDefault();openCPage()},true);
 
 async function boot(){
  const fl=document.fonts?Promise.all(['Anton','Inter','Space Grotesk'].map(f=>document.fonts.load(`700 40px "${f}"`))).catch(()=>{}):Promise.resolve();
