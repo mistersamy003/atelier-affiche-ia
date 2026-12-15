@@ -742,7 +742,8 @@ kbd{font:600 12px/1 ui-monospace,monospace;background:var(--field);border:1px so
 .fxgraph{display:block;width:100%;max-width:300px;aspect-ratio:1;margin:8px auto 0;border-radius:12px;touch-action:none;cursor:crosshair;background:var(--card2,rgba(127,127,140,.08))}
 .fxgraph.short{aspect-ratio:256/100;cursor:default}
 .fxch{margin-top:8px}.fxok{margin-top:12px;justify-content:flex-end}.fxok .btn{flex:1}
-.fxrow{display:flex;margin:10px 0 4px;font-weight:600;color:var(--ink)}
+.fxrow{display:flex;align-items:center;gap:10px;margin:12px 0 6px;font-weight:600;color:var(--ink);cursor:pointer}.fxrow input{width:16px;height:16px;margin:0;flex:none;accent-color:var(--sel)}
+.two .btn{font-size:13px;padding:0 12px;min-width:0}
 .iaprog{margin-top:12px;display:grid;gap:6px}
 .iaprog[hidden]{display:none}
 .iaprog .bar{height:6px;border-radius:99px;background:var(--field2);overflow:hidden}
@@ -838,7 +839,7 @@ kbd{font:600 12px/1 ui-monospace,monospace;background:var(--field);border:1px so
    <div class="exl"><span class="pl">Taille</span><div class="exopt" role="group" aria-label="Taille d'export"><button class="btn" data-ex-sc="0.5">½</button><button class="btn" data-ex-sc="1">Réelle</button><button class="btn" data-ex-sc="2">×2</button></div></div>
    <p class="note" id="exNote"></p>
    <button class="btn pri wide" id="exGo" data-i="download"><span>Exporter l'affiche</span></button>
-   <div class="two" style="margin-top:8px"><button class="btn" id="prSave" title="Ctrl + S">Enregistrer le projet</button><label class="btn" for="prFile" title="Ctrl + Maj + O">Ouvrir un projet</label></div>
+   <div class="exl" style="margin-top:10px"><span class="pl">Projet</span><div class="exopt"><button class="btn" id="prSave" title="Enregistrer le projet (Ctrl + S)" aria-label="Enregistrer le projet">Enregistrer</button><label class="btn" for="prFile" title="Ouvrir un projet (Ctrl + Maj + O)" aria-label="Ouvrir un projet">Ouvrir</label></div></div>
    <input type="file" id="prFile" accept=".atelier,application/json" hidden>
    <div class="urlrow"><input type="url" id="urlIn" placeholder="Coller le lien d'une image (https://…)" aria-label="Lien d'une image" inputmode="url" autocomplete="off"><button class="btn" id="urlGo">Ouvrir</button></div>
    <button class="lnk" id="kbHelp">Raccourcis clavier (touche ?)</button>
@@ -3554,7 +3555,7 @@ async function saveProject(btn){
   const pr={format:'atelier-affiche',v:1,t:Date.now(),base:await blobToData(bb),S:cur,pics,variants:variants.map(v=>({snap:v.snap,titre:v.titre,principe:v.principe})),orig:variants.orig||null,vIdx,sug:sugData};
   const blob=new Blob([JSON.stringify(pr)],{type:'application/json'});
   const r=await saveFiles([{blob,name:`${fileSlug()}.atelier`}]);
-  if(r!=='abort')status('#exStatus',`Projet enregistré (${blob.size>1e6?(blob.size/1e6).toFixed(1)+' Mo':Math.max(1,Math.round(blob.size/1e3))+' Ko'}). Rouvrez-le avec « Ouvrir un projet » : calques, effets et variantes reviennent.`,'ok');
+  if(r!=='abort')status('#exStatus',`Projet enregistré (${blob.size>1e6?(blob.size/1e6).toFixed(1)+' Mo':Math.max(1,Math.round(blob.size/1e3))+' Ko'}). Rouvrez-le avec « Projet : Ouvrir » : calques, effets et variantes reviennent.`,'ok');
  }catch(e){status('#exStatus',errMsg(e),'err')}finally{b&&busy(b,false)}
 }
 async function openProject(f){
