@@ -373,9 +373,19 @@ body.theming *{transition:background-color 240ms ease,color 240ms ease,border-co
 button:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:2px solid var(--sel);outline-offset:2px}
 /* grille */
-.app{display:grid;grid-template-columns:300px minmax(0,1fr) 340px;grid-template-areas:"left stage right";gap:20px;padding:0 20px 20px;height:calc(100% - 66px)}
-.col{display:flex;flex-direction:column;gap:16px;overflow:auto;padding:2px 2px 8px;scrollbar-width:thin}
-.left{grid-area:left}.right{grid-area:right}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 400px;grid-template-areas:"stage dock";gap:16px;padding:0 20px 20px;height:calc(100% - 66px)}
+.dock{grid-area:dock;display:flex;gap:10px;min-height:0}
+.rail{flex:none;align-self:flex-start;display:flex;flex-direction:column;gap:4px;padding:6px;border-radius:24px;background:var(--card);border:1px solid var(--edge);box-shadow:0 1px 2px rgba(20,16,50,.05),0 12px 32px rgba(20,16,50,.08);backdrop-filter:blur(24px) saturate(160%);-webkit-backdrop-filter:blur(24px) saturate(160%)}
+.rail button{position:relative;width:62px;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:0;border-radius:18px;background:none;color:var(--mute);font:600 11.5px/1.1 Inter,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform 160ms var(--ease-out),color 150ms ease,background-color 150ms ease}
+.rail button:active{transform:scale(.95)}
+@media (hover:hover) and (pointer:fine){.rail button:hover{color:var(--ink)}}
+.rail button[aria-selected=true]{background:var(--field2);color:var(--ink)}
+.rail .badge,.mnav .badge{position:absolute;top:3px;left:calc(50% + 6px);min-width:18px;height:18px;font-size:11px;padding:0 5px}
+.panels{flex:1;min-width:0;position:relative}
+.panel{position:absolute;inset:0;display:none;flex-direction:column;gap:16px;overflow:auto;overscroll-behavior:contain;padding:2px 2px 12px;scrollbar-width:thin}
+.panel.on{display:flex}
+.panel>*{flex:none}
+.grab{display:none}
 .stage{grid-area:stage;position:relative;border-radius:26px;background:radial-gradient(circle,color-mix(in srgb,var(--ink) 13%,transparent) 1px,transparent 1.6px) 0 0/18px 18px,color-mix(in srgb,var(--field) 70%,transparent);border:1px solid var(--edge);overflow:hidden;min-height:320px}
 .scroller{position:absolute;inset:0;overflow:auto;display:flex;flex-direction:column;align-items:safe center;justify-content:safe center;gap:12px;padding:24px 16px 80px;touch-action:pan-x pan-y;overscroll-behavior:contain;scrollbar-width:thin}
 .zoombar{position:absolute;right:14px;bottom:14px;z-index:3;display:flex;align-items:center;gap:2px;padding:4px;border-radius:99px;background:var(--card);border:1px solid var(--edge);box-shadow:0 8px 24px rgba(10,8,30,.18);backdrop-filter:blur(20px) saturate(160%);-webkit-backdrop-filter:blur(20px) saturate(160%)}
@@ -430,7 +440,7 @@ body.ai-on .stopbtn{opacity:1;visibility:visible;transform:translate(-50%,0);tra
 .rs{position:absolute;right:-9px;bottom:-9px;width:18px;height:18px;background:var(--sel);border:2.5px solid #fff;border-radius:50%;cursor:nwse-resize;box-shadow:0 2px 6px rgba(0,0,0,.3)}
 .guide{position:absolute;background:var(--sel);pointer-events:none}
 .guide.v{top:0;bottom:0;width:1px;transform:translateX(-.5px)}.guide.h{left:0;right:0;height:1px;transform:translateY(-.5px)}
-.hint{font-size:13px;color:var(--mute);text-align:center;margin:0;max-width:min(60ch,calc(100% - 440px))}
+.hint{display:none}
 @media (max-width:1100px){.hint{display:none}}
 .drop{position:absolute;inset:12px;border:2px dashed var(--sel);border-radius:20px;background:color-mix(in srgb,var(--sel) 10%,transparent);display:none;align-items:center;justify-content:center;font-weight:600;font-size:20px;color:var(--sel);pointer-events:none}
 .stage.dragover .drop{display:flex}
@@ -526,16 +536,8 @@ a{color:var(--sel)}
 .busy::after{content:"";position:absolute;inset:0;margin:auto;width:18px;height:18px;border-radius:50%;border:2.5px solid #fff;border-color:#fff #fff transparent transparent;animation:spin 600ms linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (pointer:coarse){:root{--h:44px}.seg button{height:38px}.pi,input,select,textarea{font-size:16px!important}}
-@media (max-width:1180px){
- html,body{height:auto}
- .app{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"stage stage" "right left";height:auto}
- .col{overflow:visible}
- .stage{height:min(80svh,900px)}
-}
+@media (max-width:1180px){.app{grid-template-columns:minmax(0,1fr) 380px;gap:12px;padding:0 12px 12px}}
 @media (max-width:720px){
- .app{grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "right" "left";gap:14px;padding:0 12px 16px}
- /* onglet IA : analyse, variante et charte d'abord, résultats ensuite */
- body[data-mt=ai] .app{grid-template-areas:"stage" "left" "right"}
  .top{padding:12px}
  .brand p{display:none}
  .top{flex-wrap:nowrap;gap:6px}
@@ -544,7 +546,6 @@ a{color:var(--sel)}
  .brand h1{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  .top .btn span{display:none}
  .top .btn{width:var(--h);padding:0}
- .stage{height:74svh;border-radius:20px}
  .scroller{padding:14px 10px 72px}
  .zoombar{right:50%;transform:translateX(50%);bottom:10px}
  .hint{display:none}
@@ -552,19 +553,34 @@ a{color:var(--sel)}
  .tiles{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 .mnav{display:none}
-@media (max-width:720px){
- body{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
- [data-m]:not(.mshow){display:none!important}
- .stage{position:sticky;top:0;z-index:6;height:50svh;background-color:var(--solid);transition:height 260ms var(--ease-out)}
- body[data-mt=poster] .stage{position:relative;height:calc(100svh - 170px - env(safe-area-inset-bottom))}
- .mnav{display:flex;position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:30;gap:4px;padding:6px;border-radius:26px;background:color-mix(in srgb,var(--solid) 78%,transparent);border:1px solid var(--edge);backdrop-filter:blur(24px) saturate(170%);-webkit-backdrop-filter:blur(24px) saturate(170%);box-shadow:0 12px 32px rgba(10,8,30,.28)}
- .mnav button{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:52px;justify-content:center;border:0;border-radius:20px;background:none;color:var(--mute);font:600 11.5px/1 Inter,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform 160ms var(--ease-out),color 150ms ease,background-color 150ms ease}
+/* téléphone et tablette en hauteur : l'affiche en haut, les réglages dans un panneau qui monte du bas */
+@media (max-width:900px){
+ html,body{height:100%;overflow:hidden}
+ /* tout est dans le flux : en-tête, affiche, panneau, barre du bas ; rien ne peut se chevaucher */
+ body{display:flex;flex-direction:column;height:100svh;--sheet:min(52svh,520px)}
+ .top{flex:none}
+ .app{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;height:auto;padding:0 10px}
+ .stage{flex:1;min-height:0;height:auto;border-radius:20px}
+ /* panneau ouvert : l'affiche reste visible en aperçu, les outils de dessin reviennent quand on referme le panneau */
+ body:not([data-mt=poster]) .tbar,body:not([data-mt=poster]) .tops{display:none}
+ body:not([data-mt=poster]) .stage.tools .scroller{padding:10px 10px 60px}
+ .rail{display:none}
+ .dock{flex:none;display:block;height:var(--sheet);margin:0 -4px}
+ body[data-mt=poster] .dock{display:none}
+ .panel.on{animation:sheetIn 260ms var(--ease-out)}
+ .panels{height:100%;border-radius:24px 24px 0 0;background:color-mix(in srgb,var(--solid) 86%,transparent);border:1px solid var(--edge);border-bottom:0;box-shadow:0 -12px 32px rgba(10,8,30,.22);backdrop-filter:blur(24px) saturate(160%);-webkit-backdrop-filter:blur(24px) saturate(160%);overflow:hidden}
+ .grab{display:block;position:absolute;top:7px;left:50%;width:40px;height:5px;margin-left:-20px;border-radius:99px;background:var(--field2);z-index:1}
+ .panel{padding:18px 10px 16px;gap:12px}
+ .panel .card{backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
+ .mnav{display:flex;flex:none;position:relative;z-index:30;gap:2px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--solid) 90%,transparent);border-top:1px solid var(--edge);backdrop-filter:blur(24px) saturate(170%);-webkit-backdrop-filter:blur(24px) saturate(170%)}
+ .mnav button{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:58px;justify-content:center;border:0;border-radius:16px;background:none;color:var(--mute);font:600 11px/1 Inter,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform 160ms var(--ease-out),color 150ms ease,background-color 150ms ease}
  .mnav button:active{transform:scale(.95)}
  .mnav button[aria-selected=true]{color:var(--ink);background:var(--field)}
- .mnav .badge{position:absolute;top:4px;left:calc(50% + 6px)}
  .mnav .badge:empty{display:none}
 }
-@media (max-width:720px) and (prefers-reduced-transparency:reduce){.mnav{background:var(--solid);backdrop-filter:none;-webkit-backdrop-filter:none}}
+@keyframes sheetIn{from{opacity:0;transform:translateY(14px)}}
+@media (max-width:900px) and (prefers-reduced-transparency:reduce){.mnav,.panels{background:var(--solid);backdrop-filter:none;-webkit-backdrop-filter:none}}
+@media (max-width:360px){.mnav button{font-size:10px}.mnav button svg{width:20px;height:20px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;animation-delay:0ms!important;transition-duration:1ms!important}.busy::after{animation:spin 1.2s linear infinite!important}}
 @media (prefers-reduced-transparency:reduce){.card{background:var(--solid);backdrop-filter:none;-webkit-backdrop-filter:none}}
 @media (prefers-contrast:more){.card,.pi,input,select,textarea,.seg{border:1px solid var(--ink)}}
@@ -596,6 +612,8 @@ a{color:var(--sel)}
 .sw2 input{position:absolute;inset:-4px;width:calc(100% + 8px);height:calc(100% + 8px);opacity:0;cursor:pointer}
 .tops{position:absolute;left:70px;right:12px;top:12px;z-index:4;display:flex;align-items:center;gap:12px;min-height:46px;padding:5px 8px 5px 16px;overflow-x:auto;scrollbar-width:none;white-space:nowrap;font-size:13px;border-radius:99px;background:var(--card);border:1px solid var(--edge);box-shadow:0 8px 24px rgba(10,8,30,.14);backdrop-filter:blur(20px) saturate(160%);-webkit-backdrop-filter:blur(20px) saturate(160%)}
 .tops::-webkit-scrollbar{display:none}
+.tops .otip{flex:1 1 auto;min-width:140px;white-space:normal;line-height:1.25}
+#c-colMode button{font-size:13px;padding:0 6px}
 .tops>*,.tops .orng>*{flex:none}
 .tops .ol{font-weight:700;font-size:14px}
 .tops .otip{color:var(--mute)}
@@ -641,6 +659,13 @@ a{color:var(--sel)}
  .ptoast{bottom:64px}
 }
 @media (prefers-reduced-transparency:reduce){.tbar,.tops{background:var(--solid);backdrop-filter:none;-webkit-backdrop-filter:none}}
+.iaprog{margin-top:12px;display:grid;gap:6px}
+.iaprog[hidden]{display:none}
+.iaprog .bar{height:6px;border-radius:99px;background:var(--field2);overflow:hidden}
+.iaprog .bar i{display:block;height:100%;width:2%;border-radius:inherit;background:linear-gradient(90deg,var(--pri),var(--pri2));transition:width 200ms var(--ease-out)}
+.iaprog span{font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums}
+.pxdlg .dl.col{grid-template-columns:1fr;gap:6px}
+.pxdlg textarea{width:100%}
 </style>
 </head>
 <body>
@@ -674,9 +699,101 @@ a{color:var(--sel)}
   <div class="drop">Déposez votre affiche</div>
  </section>
 
- <aside class="col right">
-  <div id="props" style="display:contents" data-m="edit"></div>
-  <section class="card" id="aiCard" data-m="ai">
+ <aside class="dock" id="dock">
+  <nav class="rail" id="rail" role="tablist" aria-label="Panneaux">
+   <button role="tab" data-p="edit" data-i="edit" aria-controls="pn-edit"><span>Modifier</span></button>
+   <button role="tab" data-p="layers" data-i="layers" aria-controls="pn-layers"><span>Calques</span><b class="badge" id="rbLay"></b></button>
+   <button role="tab" data-p="image" data-i="image" aria-controls="pn-image"><span>Image</span></button>
+   <button role="tab" data-p="ai" data-i="spark" aria-controls="pn-ai"><span>IA</span><b class="badge" id="rbSug"></b></button>
+   <button role="tab" data-p="brand" data-i="brand" aria-controls="pn-brand"><span>Marque</span></button>
+  </nav>
+  <div class="panels">
+   <div class="grab" aria-hidden="true"></div>
+  <div class="panel" data-p="edit" id="pn-edit" role="tabpanel" aria-label="Modifier">
+  <div id="props" style="display:contents"></div>
+  </div>
+  <div class="panel" data-p="layers" id="pn-layers" role="tabpanel" aria-label="Calques">
+<section class="card">
+   <div class="ch"><h2>Ajouter</h2></div>
+   <div class="tiles">
+    <button class="tile" data-add="title" data-i="title">Titre</button>
+    <button class="tile" data-add="text" data-i="text">Texte</button>
+    <button class="tile" data-add="button" data-i="button">Bouton</button>
+    <button class="tile" data-add="image" data-i="image">Image</button>
+    <button class="tile" data-add="shape" data-i="shape">Forme</button>
+    <button class="tile" data-add="badge" data-i="badge">Badge</button>
+    <button class="tile" id="zoneTile" data-i="zone">Zone</button>
+   </div>
+  </section>
+<section class="card">
+   <div class="ch"><h2>Calques</h2><span class="badge" id="nLay"></span><button class="ib addl" id="addRaster" title="Nouveau calque pixel" aria-label="Nouveau calque pixel" data-i="plus"></button></div>
+   <ul class="layers" id="layers"></ul>
+  </section>
+  </div>
+  <div class="panel" data-p="image" id="pn-image" role="tabpanel" aria-label="Image">
+<section class="card">
+   <div class="ch"><h2>Image</h2><span class="chip" id="docSize"></span></div>
+   <div class="tiles">
+    <button class="tile" data-img="new" data-i="newdoc">Nouveau</button>
+    <button class="tile" data-img="crop" data-i="crop">Recadrer</button>
+    <button class="tile" data-img="isize" data-i="resize">Taille</button>
+    <button class="tile" data-img="csize" data-i="canvas">Toile</button>
+    <button class="tile" data-img="rotl" data-i="rotl">Pivoter à gauche</button>
+    <button class="tile" data-img="rotr" data-i="rotr">Pivoter à droite</button>
+    <button class="tile" data-img="fliph" data-i="fliph">Miroir</button>
+    <button class="tile" data-img="flipv" data-i="flipv">Retourner</button>
+   </div>
+  </section>
+<details class="card" open>
+   <summary><h2>Fond et couleurs</h2><span class="chev" data-i="chev"></span></summary>
+   <div class="seg slide" id="modeSeg" style="margin-top:6px"><button data-mode="retouch">Retouche</button><button data-mode="rebuild">Reconstruit</button></div>
+   <p class="note">Retouche : la photo est gardée, seul ce que vous modifiez est remplacé. Reconstruit : fond neuf, images d'origine recadrées.</p>
+   <div id="bgBox">
+    <div class="pr"><span class="pl">Fond</span><select id="bgType"><option value="solid">Uni</option><option value="linear">Dégradé</option></select></div>
+    <div class="pr"><span class="pl">Couleurs</span><div class="two"><div class="cp"><input type="color" id="bgC1" aria-label="Couleur 1"><span class="pl">1</span></div><div class="cp"><input type="color" id="bgC2" aria-label="Couleur 2"><span class="pl">2</span></div></div></div>
+    <div class="pr"><label class="pl" for="bgA">Angle</label><input type="range" id="bgA" min="0" max="360"></div>
+   </div>
+   <div class="pr"><label class="pl" for="aB">Lumière</label><input type="range" id="aB" min="40" max="160"></div>
+   <div class="pr"><label class="pl" for="aC">Contraste</label><input type="range" id="aC" min="40" max="160"></div>
+   <div class="pr"><label class="pl" for="aS">Saturation</label><input type="range" id="aS" min="0" max="200"></div>
+   <div class="pr"><label class="pl" for="aH">Teinte</label><input type="range" id="aH" min="-180" max="180"></div>
+   <div class="pr"><span class="pl">Voile</span><div class="two"><div class="cp"><input type="color" id="tC" aria-label="Couleur du voile"></div><select id="tM" aria-label="Fusion"><option value="color">Couleur</option><option value="multiply">Produit</option><option value="screen">Éclaircir</option><option value="overlay">Incrustation</option><option value="soft-light">Lumière douce</option><option value="source-over">Normal</option></select></div></div>
+   <div class="pr"><label class="pl" for="tA">Intensité</label><input type="range" id="tA" min="0" max="100"></div>
+   <div class="sw" id="palette"></div>
+   <div class="two" style="margin-top:12px"><button class="btn" id="resetAdj">Réinitialiser</button><button class="btn" id="copyTxt">Copier les textes</button></div>
+   <div class="status" id="miscStatus"></div>
+  </details>
+  </div>
+  <div class="panel" data-p="ai" id="pn-ai" role="tabpanel" aria-label="IA">
+  <section class="card" id="iaImg">
+   <div class="ch"><h2>IA image gratuite</h2></div>
+   <div class="tiles">
+    <button class="tile" data-ia="cutout" data-i="cutout">Détourer</button>
+    <button class="tile" data-ia="subject" data-i="subject">Choisir le sujet</button>
+    <button class="tile" data-ia="erase" data-i="erase2">Effacer un objet</button>
+    <button class="tile" data-ia="fill" data-i="genfill">Remplir</button>
+    <button class="tile" data-ia="expand" data-i="expand">Agrandir</button>
+    <button class="tile" data-ia="upscale" data-i="upscale">Améliorer ×2</button>
+    <button class="tile" data-ia="generate" data-i="genimg">Générer une image</button>
+   </div>
+   <div class="iaprog" id="iaProg" hidden><div class="bar"><i></i></div><span></span></div>
+   <div class="status" id="iaStatus" role="status"></div>
+   <p class="note">Détourer, effacer, agrandir et améliorer se font dans votre navigateur : le modèle se télécharge une fois (8 à 44 Mo), puis marche hors ligne. Détourer agit sur l'image ou le calque choisi, sinon sur la photo de fond.</p>
+  </section>
+<section class="card">
+   <div class="ch"><h2>Analyse de l'image</h2></div>
+   <button class="ai" id="analyze" data-i="spark">Analyser avec l'IA</button>
+   <div class="status" id="anStatus"></div>
+   <p class="note">Repère titres, sous-titres, boutons, images, couleurs et fond, puis crée un calque modifiable pour chacun.</p>
+   <button class="ai ghost" id="variant" data-i="shuffle" style="margin-top:12px">Nouvelle variante</button>
+   <div class="status" id="varStatus"></div>
+   <div id="vbox" hidden>
+    <div class="vnav"><button class="ib" id="vPrev" data-i="prev" aria-label="Version précédente" title="Version précédente"></button><div class="vchips" id="vchips"></div><button class="ib" id="vNext" data-i="next" aria-label="Version suivante" title="Version suivante"></button></div>
+    <div class="two" style="margin-top:8px"><button class="btn" id="vDl" data-i="download">Celle-ci</button><button class="btn" id="vDlAll" data-i="download">Toutes</button></div>
+   </div>
+   <p class="note">Chaque appui crée une variante neuve à partir de votre charte graphique et du brief, sur la mise en page du template.</p>
+  </section>
+<section class="card" id="aiCard">
    <div class="seg slide" id="tabs" role="tablist">
     <button class="on" data-tab="textes" role="tab">Textes IA <span class="badge" id="nSug"></span></button>
     <button data-tab="commande" role="tab">Commande</button>
@@ -697,23 +814,9 @@ a{color:var(--sel)}
    </div>
    <div class="pane" id="p-analyse"><div id="anOut"></div></div>
   </section>
- </aside>
-
- <aside class="col left">
-  <section class="card" data-m="ai">
-   <div class="ch"><h2>Analyse de l'image</h2></div>
-   <button class="ai" id="analyze" data-i="spark">Analyser avec l'IA</button>
-   <div class="status" id="anStatus"></div>
-   <p class="note">Repère titres, sous-titres, boutons, images, couleurs et fond, puis crée un calque modifiable pour chacun.</p>
-   <button class="ai ghost" id="variant" data-i="shuffle" style="margin-top:12px">Nouvelle variante</button>
-   <div class="status" id="varStatus"></div>
-   <div id="vbox" hidden>
-    <div class="vnav"><button class="ib" id="vPrev" data-i="prev" aria-label="Version précédente" title="Version précédente"></button><div class="vchips" id="vchips"></div><button class="ib" id="vNext" data-i="next" aria-label="Version suivante" title="Version suivante"></button></div>
-    <div class="two" style="margin-top:8px"><button class="btn" id="vDl" data-i="download">Celle-ci</button><button class="btn" id="vDlAll" data-i="download">Toutes</button></div>
-   </div>
-   <p class="note">Chaque appui crée une variante neuve à partir de votre charte graphique et du brief, sur la mise en page du template.</p>
-  </section>
-  <details class="card" open data-m="ai" id="charte">
+  </div>
+  <div class="panel" data-p="brand" id="pn-brand" role="tabpanel" aria-label="Marque">
+<details class="card" open id="charte">
    <summary><h2>Charte graphique</h2><span class="chev" data-i="chev"></span></summary>
    <label class="fl" for="c-nom">Nom de la marque</label><input type="text" id="c-nom" placeholder="Ex. : KITAADI" autocomplete="organization">
    <span class="fl">Logo</span>
@@ -725,35 +828,10 @@ a{color:var(--sel)}
    <textarea id="c-contact" rows="2" placeholder="Site, téléphone, adresse, réseaux"></textarea>
    <span class="fl">Couleurs de la marque</span>
    <div class="three"><div class="cp"><input type="color" id="c-col1" value="#ff6a2b" aria-label="Couleur principale"></div><div class="cp"><input type="color" id="c-col2" value="#0b1018" aria-label="Couleur secondaire"></div><div class="cp"><input type="color" id="c-col3" value="#ffffff" aria-label="Couleur d'accent"></div></div>
-   <div class="seg slide" id="c-colMode" style="margin-top:10px"><button data-v="template">Couleurs du template</button><button data-v="charte">Mes couleurs</button></div>
+   <div class="seg slide" id="c-colMode" style="margin-top:10px"><button data-v="template">Du template</button><button data-v="charte">De ma marque</button></div>
    <p class="note" id="c-colNote"></p>
   </details>
-  <section class="card" data-m="layers">
-   <div class="ch"><h2>Ajouter</h2></div>
-   <div class="tiles">
-    <button class="tile" data-add="title" data-i="title">Titre</button>
-    <button class="tile" data-add="text" data-i="text">Texte</button>
-    <button class="tile" data-add="button" data-i="button">Bouton</button>
-    <button class="tile" data-add="image" data-i="image">Image</button>
-    <button class="tile" data-add="shape" data-i="shape">Forme</button>
-    <button class="tile" data-add="badge" data-i="badge">Badge</button>
-    <button class="tile" id="zoneTile" data-i="zone">Zone</button>
-   </div>
-  </section>
-  <section class="card" data-m="layers">
-   <div class="ch"><h2>Calques</h2><span class="badge" id="nLay"></span><button class="ib addl" id="addRaster" title="Nouveau calque pixel" aria-label="Nouveau calque pixel" data-i="plus"></button></div>
-   <ul class="layers" id="layers"></ul>
-  </section>
-  <details class="card" data-m="ai">
-   <summary><h2>Moteur d'IA</h2><span class="chev" data-i="chev"></span></summary>
-   <label class="fl" for="prov">Fournisseur</label>
-   <select id="prov"></select>
-   <label class="fl" for="model">Modèle</label>
-   <input type="text" id="model" autocomplete="off" list="mlist"><datalist id="mlist"></datalist>
-   <div id="keyBox"><label class="fl" for="key" id="keyLbl">Clé API</label><input type="password" id="key" autocomplete="off"></div>
-   <p class="note" id="provNote"></p>
-  </details>
-  <details class="card" open data-m="ai">
+<details class="card" open>
    <summary><h2>Brief marketing</h2><span class="chev" data-i="chev"></span></summary>
    <label class="fl" for="b-sujet">Sujet ou offre</label><input type="text" id="b-sujet">
    <label class="fl" for="b-cible">Cible</label><input type="text" id="b-cible">
@@ -765,45 +843,26 @@ a{color:var(--sel)}
    <textarea id="b-faits" rows="2" placeholder="Ex. : 30 places, remboursé si absent, 1 200 élèves formés"></textarea>
    <p class="note">Rareté, urgence et preuve sociale ne sont utilisées que si un fait réel est écrit ici.</p>
   </details>
-  <section class="card" data-m="edit">
-   <div class="ch"><h2>Image</h2><span class="chip" id="docSize"></span></div>
-   <div class="tiles">
-    <button class="tile" data-img="new" data-i="newdoc">Nouveau</button>
-    <button class="tile" data-img="crop" data-i="crop">Recadrer</button>
-    <button class="tile" data-img="isize" data-i="resize">Taille</button>
-    <button class="tile" data-img="csize" data-i="canvas">Toile</button>
-    <button class="tile" data-img="rotl" data-i="rotl">Pivoter à gauche</button>
-    <button class="tile" data-img="rotr" data-i="rotr">Pivoter à droite</button>
-    <button class="tile" data-img="fliph" data-i="fliph">Miroir</button>
-    <button class="tile" data-img="flipv" data-i="flipv">Retourner</button>
-   </div>
-  </section>
-  <details class="card" data-m="edit">
-   <summary><h2>Fond et couleurs</h2><span class="chev" data-i="chev"></span></summary>
-   <div class="seg slide" id="modeSeg" style="margin-top:6px"><button data-mode="retouch">Retouche</button><button data-mode="rebuild">Reconstruit</button></div>
-   <p class="note">Retouche : la photo est gardée, seul ce que vous modifiez est remplacé. Reconstruit : fond neuf, images d'origine recadrées.</p>
-   <div id="bgBox">
-    <div class="pr"><span class="pl">Fond</span><select id="bgType"><option value="solid">Uni</option><option value="linear">Dégradé</option></select></div>
-    <div class="pr"><span class="pl">Couleurs</span><div class="two"><div class="cp"><input type="color" id="bgC1" aria-label="Couleur 1"><span class="pl">1</span></div><div class="cp"><input type="color" id="bgC2" aria-label="Couleur 2"><span class="pl">2</span></div></div></div>
-    <div class="pr"><label class="pl" for="bgA">Angle</label><input type="range" id="bgA" min="0" max="360"></div>
-   </div>
-   <div class="pr"><label class="pl" for="aB">Lumière</label><input type="range" id="aB" min="40" max="160"></div>
-   <div class="pr"><label class="pl" for="aC">Contraste</label><input type="range" id="aC" min="40" max="160"></div>
-   <div class="pr"><label class="pl" for="aS">Saturation</label><input type="range" id="aS" min="0" max="200"></div>
-   <div class="pr"><label class="pl" for="aH">Teinte</label><input type="range" id="aH" min="-180" max="180"></div>
-   <div class="pr"><span class="pl">Voile</span><div class="two"><div class="cp"><input type="color" id="tC" aria-label="Couleur du voile"></div><select id="tM" aria-label="Fusion"><option value="color">Couleur</option><option value="multiply">Produit</option><option value="screen">Éclaircir</option><option value="overlay">Incrustation</option><option value="soft-light">Lumière douce</option><option value="source-over">Normal</option></select></div></div>
-   <div class="pr"><label class="pl" for="tA">Intensité</label><input type="range" id="tA" min="0" max="100"></div>
-   <div class="sw" id="palette"></div>
-   <div class="two" style="margin-top:12px"><button class="btn" id="resetAdj">Réinitialiser</button><button class="btn" id="copyTxt">Copier les textes</button></div>
-   <div class="status" id="miscStatus"></div>
+<details class="card">
+   <summary><h2>Moteur d'IA</h2><span class="chev" data-i="chev"></span></summary>
+   <label class="fl" for="prov">Fournisseur</label>
+   <select id="prov"></select>
+   <label class="fl" for="model">Modèle</label>
+   <input type="text" id="model" autocomplete="off" list="mlist"><datalist id="mlist"></datalist>
+   <div id="keyBox"><label class="fl" for="key" id="keyLbl">Clé API</label><input type="password" id="key" autocomplete="off"></div>
+   <p class="note" id="provNote"></p>
   </details>
+  </div>
+  </div>
  </aside>
 </main>
-<nav class="mnav" id="mnav" role="tablist" aria-label="Sections">
- <button role="tab" data-mt="poster" data-i="image"><span>Affiche</span></button>
+<nav class="mnav" id="mnav" role="tablist" aria-label="Panneaux">
+ <button role="tab" data-mt="poster" data-i="poster"><span>Affiche</span></button>
  <button role="tab" data-mt="edit" data-i="edit"><span>Modifier</span></button>
  <button role="tab" data-mt="layers" data-i="layers"><span>Calques</span><b class="badge" id="mbLay"></b></button>
+ <button role="tab" data-mt="image" data-i="image"><span>Image</span></button>
  <button role="tab" data-mt="ai" data-i="spark"><span>IA</span><b class="badge" id="mbSug"></b></button>
+ <button role="tab" data-mt="brand" data-i="brand"><span>Marque</span></button>
 </nav>
 
 <script>
@@ -851,6 +910,15 @@ const IC={
  'sm-sub':'<rect x="3" y="3" width="12" height="12" rx="2"/><rect x="9" y="9" width="12" height="12" rx="2" stroke-dasharray="2.5 2.5"/>',
  'sm-inter':'<rect x="3" y="3" width="12" height="12" rx="2" stroke-dasharray="2.5 2.5"/><rect x="9" y="9" width="12" height="12" rx="2" stroke-dasharray="2.5 2.5"/><rect x="9" y="9" width="6" height="6" fill="currentColor"/>',
  'sh-rect':'<rect x="4" y="6" width="16" height="12" rx="1.5"/>','sh-ell':'<ellipse cx="12" cy="12" rx="8.5" ry="6"/>','sh-tri':'<path d="M12 4l9 16H3z"/>','sh-line':'<path d="M5 19L19 5"/>',
+ brand:'<path d="M12 3a9 9 0 1 0 0 18c.9 0 1.5-.7 1.5-1.5 0-.4-.2-.8-.4-1.1-.3-.3-.4-.6-.4-1 0-.9.7-1.5 1.5-1.5H16a5 5 0 0 0 5-5c0-4.3-4-7.9-9-7.9z"/><circle cx="7.5" cy="11.5" r="1.1"/><circle cx="10" cy="7.5" r="1.1"/><circle cx="14.6" cy="7.6" r="1.1"/>',
+ poster:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 15l3-3 2 2 3-3"/><path d="M8 7.5h5"/>',
+ cutout:'<path d="M6 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="12" cy="8.5" r="3.5"/><path d="M3 3h3M3 3v3M21 3h-3M21 3v3M3 21v-3M21 21v-3" />',
+ subject:'<circle cx="12" cy="8.5" r="3.5"/><path d="M6 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><rect x="2.5" y="2.5" width="19" height="19" rx="3" stroke-dasharray="3 2.6"/>',
+ erase2:'<path d="M8 20h12"/><path d="M4.6 15.4l9.9-9.9a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L11 19H8.2z"/><path d="M18.5 2.5l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z"/>',
+ genfill:'<rect x="3" y="5" width="13" height="14" rx="2" stroke-dasharray="3 2.6"/><path d="M18 3l.9 2.1L21 6l-2.1.9L18 9l-.9-2.1L15 6l2.1-.9z"/><path d="M7 15l2.5-3 2 2 1.5-2"/>',
+ expand:'<rect x="8" y="8" width="8" height="8" rx="1.5"/><path d="M3 8V4a1 1 0 0 1 1-1h4M16 3h4a1 1 0 0 1 1 1v4M21 16v4a1 1 0 0 1-1 1h-4M8 21H4a1 1 0 0 1-1-1v-4"/>',
+ upscale:'<rect x="3" y="11" width="10" height="10" rx="1.5"/><path d="M14 3h7v7M21 3l-8 8"/><path d="M17 15.5l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z"/>',
+ genimg:'<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 16l5-5 4 4 2-2 4 4"/><path d="M16.5 6.5l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z"/>',
  eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',eyeoff:'<path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3 3.7M6.6 6.6C3.8 8.4 2 12 2 12s4 7 10 7a9.7 9.7 0 0 0 4.4-1"/>'
 };
 const I=(k,s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
@@ -946,12 +1014,21 @@ function sampleColor(b){
 /* ---------- rendu ---------- */
 const adjF=()=>S.adj.b==100&&S.adj.c==100&&S.adj.s==100&&S.adj.h==0?'none':`brightness(${S.adj.b}%) contrast(${S.adj.c}%) saturate(${S.adj.s}%) hue-rotate(${S.adj.h}deg)`;
 function rr(g,x,y,w,h,r){g.beginPath();if(g.roundRect)g.roundRect(x,y,w,h,Math.max(0,Math.min(r,w/2,h/2)));else g.rect(x,y,w,h)}
+const LS_OK=(()=>{try{return 'letterSpacing' in document.createElement('canvas').getContext('2d')}catch(e){return false}})();
+let lsPx=0;
+const nCh=t=>[...t].length;
+const tw=(g,t)=>g.measureText(t).width+(LS_OK?0:lsPx*Math.max(0,nCh(t)-1));
+function ftext(g,t,x,y){
+ if(LS_OK||!lsPx){g.fillText(t,x,y);return}
+ const a=g.textAlign;let cx=a==='center'?x-tw(g,t)/2:(a==='right'||a==='end')?x-tw(g,t):x;
+ g.textAlign='left';for(const ch of t){g.fillText(ch,cx,y);cx+=g.measureText(ch).width+lsPx}g.textAlign=a;
+}
 function wrap(g,t,maxW){
  const out=[];
  for(const para of t.split('\n')){
   const words=para.split(/\s+/).filter(Boolean);let line='';
   if(!words.length){out.push('');continue}
-  for(const w of words){const test=line?line+' '+w:w;if(g.measureText(test).width>maxW&&line){out.push(line);line=w}else line=test}
+  for(const w of words){const test=line?line+' '+w:w;if(tw(g,test)>maxW&&line){out.push(line);line=w}else line=test}
   out.push(line);
  }
  return out;
@@ -960,12 +1037,12 @@ function drawText(g,el,b,padX){
  let fs=el.size/100*S.H;const txt=el.upper?el.text.toUpperCase():el.text;const fam=`"${el.font}", Inter, sans-serif`;let lines=[];
  const ink=el.ink,maxW=Math.max(4,b.w-padX*2);
  /* el.ink : style relevé sur l'image d'origine. On aligne alors l'encre (pas la boîte de la police) sur la place d'origine */
- const inkW=l=>{const m=g.measureText(l);return m.actualBoundingBoxLeft+m.actualBoundingBoxRight};
+ const inkW=l=>{const m=g.measureText(l);return m.actualBoundingBoxLeft+m.actualBoundingBoxRight+(LS_OK?0:lsPx*Math.max(0,nCh(l)-1))};
  const blockH=n=>ink?(n-1)*fs*el.lh+(ink.a+ink.d)*fs:n*fs*el.lh;
  for(let k=0;k<45;k++){
-  g.font=`${el.weight} ${fs}px ${fam}`;if('letterSpacing' in g)g.letterSpacing=(el.ls*fs/100)+'px';
+  g.font=`${el.weight} ${fs}px ${fam}`;lsPx=(el.ls||0)*fs/100;if(LS_OK)g.letterSpacing=lsPx+'px';
   lines=wrap(g,txt,ink?maxW*1.03+fs*0.18:maxW);
-  const fitsW=ink?lines.every(l=>inkW(l)<=maxW*1.03+2):lines.every(l=>g.measureText(l).width<=maxW+1);
+  const fitsW=ink?lines.every(l=>inkW(l)<=maxW*1.03+2):lines.every(l=>tw(g,l)<=maxW+1);
   if(!el.fit||(blockH(lines.length)<=b.h*1.04+2&&fitsW)||fs<5)break;
   fs*=0.96;
  }
@@ -973,14 +1050,14 @@ function drawText(g,el,b,padX){
  if(el.shadow){g.shadowColor='rgba(0,0,0,.45)';g.shadowBlur=fs*0.18;g.shadowOffsetY=fs*0.06}
  if(ink){
   g.textBaseline='alphabetic';g.textAlign='left';const y=b.y+(b.h-blockH(lines.length))/2+ink.a*fs;
-  lines.forEach((l,i)=>{const m=g.measureText(l),L=m.actualBoundingBoxLeft,R=m.actualBoundingBoxRight;
-   const x=el.align==='left'?b.x+padX+L:el.align==='right'?b.x+b.w-padX-R:b.x+b.w/2-(R-L)/2;g.fillText(l,x,y+i*lh)});
+  lines.forEach((l,i)=>{const m=g.measureText(l),L=m.actualBoundingBoxLeft,R=m.actualBoundingBoxRight+(LS_OK?0:lsPx*Math.max(0,nCh(l)-1));
+   const x=el.align==='left'?b.x+padX+L:el.align==='right'?b.x+b.w-padX-R:b.x+b.w/2-(R-L)/2;ftext(g,l,x,y+i*lh)});
  }else{
   const total=lines.length*lh,y=b.y+(b.h-total)/2+lh/2;g.textBaseline='middle';g.textAlign=el.align;
   const x=el.align==='left'?b.x+padX:el.align==='right'?b.x+b.w-padX:b.x+b.w/2;
-  lines.forEach((l,i)=>g.fillText(l,x,y+i*lh));
+  lines.forEach((l,i)=>ftext(g,l,x,y+i*lh));
  }
- g.shadowColor='transparent';g.shadowBlur=0;g.shadowOffsetY=0;if('letterSpacing' in g)g.letterSpacing='0px';
+ g.shadowColor='transparent';g.shadowBlur=0;g.shadowOffsetY=0;lsPx=0;if(LS_OK)g.letterSpacing='0px';
 }
 let covers=[];
 /* rebouchage : chaque pixel est un mélange des 4 bords de la zone, pondéré par la distance ; les bords qui touchent d'autres lettres comptent moins */
@@ -1196,7 +1273,7 @@ function removeEl(el){if(el.origin==='ai'&&S.mode==='retouch'){el.visible=false}
 $('#layers').addEventListener('click',e=>{
  const eye=e.target.closest('[data-eye]');
  if(eye){const el=S.els.find(x=>x.id===eye.dataset.eye);el.visible=!el.visible;commit();buildLayers();render();return}
- const li=e.target.closest('li[data-id]');if(li){select(li.dataset.id);if(!e.target.closest('button'))openEdit()}
+ const li=e.target.closest('li[data-id]');if(li){select(li.dataset.id);if(!e.target.closest('button'))openEdit('layers')}
 });
 const ADD={
  title:{type:'text',role:'titre',text:'Nouveau titre',x:10,y:30,w:80,h:14,font:'Anton',weight:400,size:9,align:'center',color:'#ffffff'},
@@ -1407,7 +1484,7 @@ document.addEventListener('keydown',e=>{
 
 /* ---------- zoom : boutons, Ctrl/Cmd + molette, pincement à deux doigts ; zoome autour du point visé ---------- */
 let zoom=1,pinch=null;const touches=new Map();
-function fitW(){const w=sc.clientWidth-32,h=sc.clientHeight-(matchMedia('(max-width:720px)').matches?96:matchMedia('(max-width:1100px)').matches?120:175);return Math.max(120,Math.min(w,h*S.W/S.H))}
+function fitW(){const cs=getComputedStyle(sc),w=sc.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-8,h=sc.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-8;return Math.max(80,Math.min(w,h*S.W/S.H))}
 function applyZoom(){const ds=$('#docSize');if(ds)ds.textContent=S.W+' × '+S.H+' px';const w=fitW()*zoom;cv.style.width=w+'px';cv.style.height=w*S.H/S.W+'px';$('#zFit').textContent=Math.round(zoom*100)+' %'}
 function setZoom(z,cx,cy){
  z=Math.min(8,Math.max(0.25,z));const sr=sc.getBoundingClientRect();if(cx==null){cx=sr.left+sr.width/2;cy=sr.top+sr.height/2}
@@ -1816,7 +1893,7 @@ async function makeVariant(){
  const items=S.els.filter(e=>(e.type==='text'||e.type==='button')&&e.visible&&(e.t0??e.text).trim());
  if(!items.length&&!(imgs.brandlogo&&S.els.length)){status('#varStatus',base&&!S.els.length?'Lancez d\'abord « Analyser avec l\'IA » : l\'atelier doit repérer les textes du template.':'Aucun texte modifiable sur l\'affiche.','err');return}
  saveCharte();const b=brief();
- if(!charte.nom&&!charte.desc&&!b.sujet){status('#varStatus','Remplissez au moins le nom ou l\'activité dans « Charte graphique ».','err');$('#charte').open=true;if(phone.matches)mtab('ai');$('#c-nom').focus();return}
+ if(!charte.nom&&!charte.desc&&!b.sujet){status('#varStatus','Remplissez au moins le nom ou l\'activité dans « Charte graphique ».','err');$('#charte').open=true;mtab('brand');$('#c-nom').focus();return}
  const n=variants.length+1,principe=VPRINC[(n-1)%VPRINC.length],btn=$('#variant');
  if(!variants.orig)variants.orig=cur;
  busy(btn,true);status('#varStatus',`Variante ${n} en cours…`);scanOn(`Variante ${n} : l'IA rédige pour ${charte.nom||'votre marque'}…`);
@@ -2266,7 +2343,7 @@ function docTransform(nW,nH,M,box,fk,fill){
  const mapRect=r=>{const ps=[ap(r.x,r.y),ap(r.x+r.w,r.y),ap(r.x,r.y+r.h),ap(r.x+r.w,r.y+r.h)],xs=ps.map(p=>p.x),ys=ps.map(p=>p.y);return {x:Math.min(...xs),y:Math.min(...ys),w:Math.max(...xs)-Math.min(...xs),h:Math.max(...ys)-Math.min(...ys)}};
  const toPct=r=>({x:+(r.x/nW*100).toFixed(3),y:+(r.y/nH*100).toFixed(3),w:+(r.w/nW*100).toFixed(3),h:+(r.h/nH*100).toFixed(3)});
  const draw=(src,dx=0,dy=0,bgc)=>{const c=mkC(nW,nH),g=c.getContext('2d');if(bgc){g.fillStyle=bgc;g.fillRect(0,0,nW,nH)}g.setTransform(...M);g.drawImage(src,dx,dy);return c};
- const nb=draw(base,0,0,fill&&fill!=='transparent'?fill:null);
+ const nb=docTransform.base||draw(base,0,0,fill&&fill!=='transparent'?fill:null);docTransform.base=null;
  for(const el of S.els){
   if(el.type==='raster'){const c=draw(imgs[el.src],el.x/100*W0,el.y/100*H0),k=rid();imgs[k]=c;el.src=k;el.x=0;el.y=0}
   else{
@@ -2321,7 +2398,7 @@ const IMGACT={
 
 /* ---------- outils ---------- */
 const TOOLS=[
- {id:'move',ic:'move',label:'Déplacer',key:'v',tip:'Glissez un élément ou un calque pour le déplacer.'},
+ {id:'move',ic:'move',label:'Déplacer',key:'v',tip:'Glissez un élément ou un calque pour le déplacer.'+(matchMedia('(pointer:coarse)').matches?' Pincez pour zoomer.':' Ctrl + molette pour zoomer.')},
  {id:'marquee',ic:'marquee',label:'Sélection',key:'m'},
  {id:'lasso',ic:'lasso',label:'Lasso',key:'l',tip:'Entourez la zone à sélectionner.'},
  {id:'wand',ic:'wand',label:'Baguette magique',key:'w',tip:'Cliquez une couleur pour sélectionner la zone voisine.'},
@@ -2368,7 +2445,7 @@ function buildOpts(){
  else if(t==='crop')h+=`<label class="osel"><span>Format</span><select data-o="ratio">${[['free','Libre'],['orig','Original'],['1:1','1:1 carré'],['4:5','4:5 portrait'],['9:16','9:16 story'],['16:9','16:9 paysage'],['3:2','3:2 photo']].map(([v,l])=>`<option value="${v}"${T.ratio===v?' selected':''}>${l}</option>`).join('')}</select></label><button class="btn pri" data-act="cropOk"${T.crop?'':' disabled'}>Recadrer</button><button class="btn" data-act="cropNo">Annuler</button>`+(T.crop?'':'<span class="otip">Tracez le cadre à garder.</span>');
  else if(tl.tip)h+=`<span class="otip">${tl.tip}</span>`;
  if((t==='brush'||t==='eraser')&&T.maskEdit){const el=getSel();h+=`<span class="ochip">Masque de « ${esc(el?(el.text||el.role):'')} » : le pinceau montre, la gomme cache</span><button class="btn" data-act="maskOff">Quitter le masque</button>`}
- if(['marquee','lasso','wand'].includes(t)||hasSel)h+=`<span class="osep"></span><button class="btn" data-act="all">Tout</button>`+(hasSel?`<button class="btn" data-act="inv">Inverser</button><button class="btn" data-act="none">Désélectionner</button><button class="btn" data-act="fillSel">Remplir</button><button class="btn" data-act="clear">Effacer</button><button class="btn" data-act="toLayer">Copier en calque</button><button class="btn" data-act="toMask">En masque</button>`:'');
+ if(['marquee','lasso','wand'].includes(t)||hasSel)h+=`<span class="osep"></span><button class="btn" data-act="all">Tout</button>`+(hasSel?`<button class="btn" data-act="inv">Inverser</button><button class="btn" data-act="none">Désélectionner</button><button class="btn" data-act="fillSel">Remplir</button><button class="btn" data-act="clear">Effacer</button><button class="btn" data-act="toLayer">Copier en calque</button><button class="btn" data-act="toMask">En masque</button><button class="btn pri" data-ia="erase">Effacer l'objet (IA)</button><button class="btn" data-ia="fill">Remplir avec l'IA</button>`:'');
  o.innerHTML=h;
 }
 const ACT={cropOk(){if(T.crop)cropTo(T.crop);setTool('move')},cropNo(){T.crop=null;setTool('move')},maskOff(){T.maskEdit=false;buildOpts();buildProps()},
@@ -2554,6 +2631,270 @@ function pxReset(){T.crop=null;T.maskEdit=false;if(act){act.cancel?.();act=null}
 new ResizeObserver(()=>{if(hasSel)buildEdges()}).observe(cv);
 $('#stage').classList.add('tools');buildToolbar();setTool('move');
 
+/* =====================================================================
+   LOT 4 : IA image gratuite
+   - dans le navigateur (modèles téléchargés une fois, puis hors ligne) :
+     détourage et sélection du sujet (ORMBG, Apache-2.0), effacement d'objet
+     et agrandissement (MI-GAN, MIT), super résolution ×2 (Swin2SR, Apache-2.0)
+   - en ligne sans clé : génération d'image (Pollinations)
+   - avec la clé Gemini gratuite si elle est réglée : remplissage guidé par une phrase
+   ===================================================================== */
+const IA_LIBS={
+ tjs:'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js',
+ ort:'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.min.mjs',
+ ortWasm:'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/',
+ migan:'https://huggingface.co/andraniksargsyan/migan/resolve/main/migan_pipeline_v2.onnx'
+};
+const IA_MODELS={cut:{id:'onnx-community/ormbg-ONNX',dtype:'uint8',mo:44},sr:{id:'Xenova/swin2SR-lightweight-x2-64',dtype:'fp32',mo:8},inp:{mo:28}};
+let tjsP=null,ortP=null,cutP=null,srP=null,inpP=null,iaBusy=false;
+const iaProg=(pct,msg)=>{const b=$('#iaProg');if(!b)return;b.hidden=pct==null;if(pct==null)return;b.querySelector('i').style.width=Math.max(2,Math.min(100,pct))+'%';b.querySelector('span').textContent=msg||''};
+const iaSt=(m,k)=>status('#iaStatus',m,k);
+/* téléchargements suivis fichier par fichier pour une seule barre de progression */
+function dlTracker(label){const f={};return d=>{if(d.status==='progress'&&d.total){f[d.file]=[d.loaded,d.total];let a=0,t=0;for(const [l,T] of Object.values(f)){a+=l;t+=T}iaProg(a/t*100,`${label} : ${(a/1e6).toFixed(0)} / ${(t/1e6).toFixed(0)} Mo (une seule fois)`)}}}
+async function tjs(){
+ if(!tjsP)tjsP=import(IA_LIBS.tjs).then(m=>{m.env.allowLocalModels=false;return m}).catch(e=>{tjsP=null;throw e});
+ return tjsP;
+}
+async function ortLib(){
+ if(!ortP)ortP=import(IA_LIBS.ort).then(o=>{o.env.wasm.wasmPaths=IA_LIBS.ortWasm;o.env.wasm.numThreads=self.crossOriginIsolated?Math.min(4,navigator.hardwareConcurrency||2):1;return o}).catch(e=>{ortP=null;throw e});
+ return ortP;
+}
+function cutModel(){
+ if(!cutP)cutP=tjs().then(m=>m.pipeline('background-removal',IA_MODELS.cut.id,{dtype:IA_MODELS.cut.dtype,device:'wasm',progress_callback:dlTracker('Modèle de détourage')})).catch(e=>{cutP=null;throw e});
+ return cutP;
+}
+function srModel(){
+ if(!srP)srP=tjs().then(m=>m.pipeline('image-to-image',IA_MODELS.sr.id,{dtype:IA_MODELS.sr.dtype,device:'wasm',progress_callback:dlTracker('Modèle d\'amélioration')})).catch(e=>{srP=null;throw e});
+ return srP;
+}
+/* MI-GAN : téléchargé avec suivi, gardé dans le cache du navigateur pour l'usage hors ligne */
+async function fetchCached(url,label){
+ const cache=self.caches?await caches.open('atelier-ia-modeles'):null;
+ let r=cache&&await cache.match(url);
+ if(!r){
+  const res=await fetch(url);if(!res.ok)throw new Error('Téléchargement du modèle impossible ('+res.status+')');
+  const total=+res.headers.get('content-length')||IA_MODELS.inp.mo*1e6,rd=res.body.getReader(),parts=[];let got=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;iaProg(got/total*100,`${label} : ${(got/1e6).toFixed(0)} / ${(total/1e6).toFixed(0)} Mo (une seule fois)`)}
+  r=new Response(new Blob(parts));if(cache)await cache.put(url,r.clone());
+ }
+ return new Uint8Array(await r.arrayBuffer());
+}
+function inpModel(){
+ if(!inpP)inpP=(async()=>{const o=await ortLib(),buf=await fetchCached(IA_LIBS.migan,'Modèle d\'effacement');return {o,s:await o.InferenceSession.create(buf,{executionProviders:['wasm']})}})().catch(e=>{inpP=null;throw e});
+ return inpP;
+}
+const iaErr=e=>{
+ const m=String(e?.message||e);
+ if(/fetch|network|Failed to load|import/i.test(m))return 'Connexion impossible pour télécharger le modèle. Il faut internet la première fois ; ensuite il reste dans le navigateur.';
+ if(/memory|allocation|OOM/i.test(m))return 'Mémoire insuffisante pour cette image. Réduisez sa taille (carte Image, Taille) puis réessayez.';
+ return 'L\'IA n\'a pas pu terminer : '+m.slice(0,160);
+};
+async function iaRun(btn,label,fn){
+ if(iaBusy)return;
+ if(hosted){iaSt('Sur claude.ai, les modèles d\'IA ne peuvent pas se télécharger. Utilisez la version en ligne (lien d\'installation) ou « Lancer l\'atelier.bat ».','err');return}
+ iaBusy=true;btn?.classList.add('busy');iaSt(label+'…');iaProg(1,label+'…');
+ /* laisse le navigateur afficher la barre avant le calcul */
+ await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,30)));
+ try{const msg=await fn();iaSt(msg||'Terminé. Annuler pour revenir en arrière.','ok')}
+ catch(e){console.warn(e);iaSt(iaErr(e),'err')}
+ finally{iaBusy=false;btn?.classList.remove('busy');iaProg(null)}
+}
+/* conversions canvas <-> image du modèle */
+async function rawOf(c){const m=await tjs(),d=c.getContext('2d').getImageData(0,0,c.width,c.height);return new m.RawImage(new Uint8ClampedArray(d.data),c.width,c.height,4)}
+function canvasOfRaw(r){
+ const c=mkC(r.width,r.height),g=c.getContext('2d'),im=g.createImageData(r.width,r.height),ch=r.channels,s=r.data,d=im.data;
+ for(let i=0,j=0;i<r.width*r.height;i++,j+=ch){const k=i*4;if(ch===1){d[k]=d[k+1]=d[k+2]=255;d[k+3]=s[j]}else{d[k]=s[j];d[k+1]=s[j+1];d[k+2]=s[j+2];d[k+3]=ch===4?s[j+3]:255}}
+ g.putImageData(im,0,0);return c;
+}
+/* masque du sujet (blanc opaque = sujet) pour une image */
+async function subjectMask(c){
+ const seg=await cutModel();iaProg(70,'Détourage en cours…');
+ const out=await seg(await rawOf(c)),r=Array.isArray(out)?out[0]:out;
+ const full=canvasOfRaw(r);
+ /* la sortie est l'image détourée (RGBA) : on garde son alpha comme masque */
+ const m=mkC(c.width,c.height),g=m.getContext('2d');g.drawImage(full,0,0,c.width,c.height);
+ const d=g.getImageData(0,0,c.width,c.height),a=d.data;for(let i=0;i<a.length;i+=4){a[i]=a[i+1]=a[i+2]=255}g.putImageData(d,0,0);
+ return m;
+}
+/* partie de l'affiche couverte par un calque (à sa taille), pour ne calculer que là */
+const boxOf=el=>{if(el.type==='raster'&&el.bb){const b=el.bb;return {x:(el.x+b.x)/100*S.W,y:(el.y+b.y)/100*S.H,w:b.w/100*S.W,h:b.h/100*S.H}}return px(el)};
+function cropC(src,r){const x=Math.max(0,Math.floor(r.x)),y=Math.max(0,Math.floor(r.y)),w=Math.min(S.W-x,Math.ceil(r.w)),h=Math.min(S.H-y,Math.ceil(r.h));const c=mkC(w,h);c.getContext('2d').drawImage(src,-x,-y);return {c,x,y}}
+const IA={
+ /* détourer : le calque choisi reçoit un masque ; sans calque image, c'est la photo de fond qui devient transparente */
+ async cutout(btn){await iaRun(btn,'Détourage',async()=>{
+  const el=getSel();
+  if(el&&(el.type==='image'||el.type==='raster')){
+   const {c,x,y}=cropC(layerCanvas(el),boxOf(el)),m=await subjectMask(c);
+   const full=mkC(),g=full.getContext('2d');g.drawImage(m,x,y);
+   if(el.mask){const old=imgs[el.mask];g.globalCompositeOperation='destination-in';g.drawImage(old,0,0)}
+   const k=rid();imgs[k]=full;el.mask=k;el.dirty=true;commit();buildLayers();buildProps();render();
+   return `Fond retiré de « ${el.role} ». Le masque se règle dans Modifier (pinceau pour rendre, gomme pour cacher).`;
+  }
+  const m=await subjectMask(base),c=mkC(),g=c.getContext('2d');g.drawImage(base,0,0);g.globalCompositeOperation='destination-in';g.drawImage(m,0,0);
+  S.baseAlpha=true;setBaseCanvas(c);commit();render();
+  return 'Fond de la photo retiré : il est maintenant transparent. Exportez en PNG pour garder la transparence.';
+ })},
+ /* sélectionner le sujet : sélection prête pour Copier en calque, Effacer, Remplir… */
+ async subject(btn){await iaRun(btn,'Sélection du sujet',async()=>{
+  paint(ctx);const snapC=mkC();snapC.getContext('2d').drawImage(cv,0,0);
+  const m=await subjectMask(snapC);applySel(g=>g.drawImage(m,0,0),'new');setTool('marquee');
+  return hasSel?'Sujet sélectionné. Copier en calque, Effacer, Inverser ou En masque sont dans la barre du haut.':'Aucun sujet net trouvé sur cette image.';
+ })},
+ /* effacer un objet : on entoure l'objet (lasso, sélection), l'IA reconstruit le décor dessous */
+ async erase(btn){
+  if(!hasSel){setTool('lasso');mtab('poster');toast('Entourez l\'objet à effacer avec le lasso, puis touchez « Effacer l\'objet » dans la barre du haut.');iaSt('Entourez d\'abord l\'objet avec le lasso ou la sélection.','');return}
+  await iaRun(btn,'Effacement',async()=>{
+   paint(ctx);const src=mkC();src.getContext('2d').drawImage(cv,0,0);
+   const patch=await inpaintSel(src,selC,10);
+   const el=newRaster('Objet effacé',patch,S.els.length);el.dirty=true;deselect();commit();buildLayers();buildProps();render();
+   return 'Objet effacé sur un calque à part « Objet effacé ». Annuler pour revenir en arrière.';
+  });
+ },
+ async upscale(btn){
+  const nW=S.W*2,nH=S.H*2;
+  if(Math.max(nW,nH)>MAXD){iaSt(`L'image ferait ${nW} × ${nH} px, au-delà du maximum de ${MAXD} px. Réduisez-la d'abord (carte Image, Taille).`,'err');return}
+  await iaRun(btn,'Amélioration ×2',async()=>{
+   const out=await upscale2(base);docTransform.base=out;resizeImg(nW,nH);
+   return `Image améliorée : ${nW} × ${nH} px. La photo a été agrandie par l'IA, les textes restent nets.`;
+  });
+ },
+ generate(btn){openDlg('Générer une image',`<label class="dl col"><span>Décrivez l'image</span><textarea id="d-prompt" rows="3" placeholder="Ex. : plat de riz au poulet braisé, lumière douce, fond bois, photo culinaire"></textarea></label>
+  <label class="dl"><span>Placer</span><select id="d-place"><option value="layer">Nouveau calque</option><option value="base">Comme photo de fond</option></select></label>
+  <p class="note">Gratuit et sans clé avec Pollinations (1 image toutes les 45 s) : votre description est envoyée à ce service en ligne. Avec une clé Gemini réglée, Gemini prend le relais. Écrivez en anglais pour de meilleurs résultats.</p>`,
+  d=>{const pr=d.querySelector('#d-prompt').value.trim(),pl=d.querySelector('#d-place').value;if(pr)iaRun(btn,'Génération de l\'image',()=>genImage(pr,pl))},'Générer',d=>setTimeout(()=>d.querySelector('#d-prompt').focus(),50))},
+ fill(btn){
+  if(!hasSel){setTool('lasso');mtab('poster');toast('Entourez la zone à remplir avec le lasso ou la sélection, puis touchez « Remplir avec l\'IA ».');iaSt('Entourez d\'abord la zone à remplir.','');return}
+  const gk=(cfg.keys.gemini||'').trim();
+  openDlg('Remplir la sélection',`<label class="dl col"><span>Que mettre à la place ? (facultatif)</span><textarea id="d-prompt" rows="3" placeholder="Laissez vide pour prolonger le décor autour. Ex. : un bouquet de fleurs blanches"></textarea></label>
+  <p class="note">${gk?'Avec une phrase, la zone est envoyée à Google Gemini (votre clé gratuite). Sans phrase, tout se fait dans votre navigateur.':'Sans phrase : le décor autour est prolongé, dans votre navigateur. Avec une phrase : une image est créée par Pollinations (gratuit, en ligne) et fondue dans la zone. Avec une clé Gemini (Marque, Moteur d\'IA), le résultat tient compte de l\'image autour.'}</p>`,
+  d=>{const pr=d.querySelector('#d-prompt').value.trim();iaRun(btn,'Remplissage',()=>fillSel_IA(pr))},'Remplir',d=>setTimeout(()=>d.querySelector('#d-prompt').focus(),50));
+ },
+ expand(btn){openDlg('Agrandir l\'image',`<label class="dl"><span>Format</span><select id="d-fmt"><option value="pad:0.15">15 % de plus de chaque côté</option><option value="pad:0.3">30 % de plus de chaque côté</option><option value="1:1">Carré 1:1</option><option value="4:5">Portrait 4:5</option><option value="9:16">Story 9:16</option><option value="16:9">Paysage 16:9</option></select></label>
+  <p class="note">Le décor est prolongé par l'IA dans votre navigateur. Les grandes extensions restent floues : préférez 15 %.</p>`,
+  d=>{const v=d.querySelector('#d-fmt').value;iaRun(btn,'Agrandissement',()=>expandTo(v))},'Agrandir')}
+};
+/* MI-GAN : reconstruit les pixels sous un masque. Travaille sur un carré autour de la zone, ramené à 512 px */
+async function inpaintCrop(src,mask,r){
+ const {o,s}=await inpModel();iaProg(80,'L\'IA reconstruit le décor…');
+ const N=512,sc=Math.min(1,N/Math.max(r.w,r.h)),w=Math.max(16,Math.round(r.w*sc)),h=Math.max(16,Math.round(r.h*sc));
+ const ic=mkC(w,h),ig=ic.getContext('2d');ig.imageSmoothingQuality='high';ig.drawImage(src,r.x,r.y,r.w,r.h,0,0,w,h);
+ const mc=mkC(w,h),mg=mc.getContext('2d');mg.drawImage(mask,r.x,r.y,r.w,r.h,0,0,w,h);
+ const id=ig.getImageData(0,0,w,h).data,md=mg.getImageData(0,0,w,h).data,P=w*h;
+ const img=new Uint8Array(3*P),msk=new Uint8Array(P);
+ for(let i=0;i<P;i++){img[i]=id[i*4];img[P+i]=id[i*4+1];img[2*P+i]=id[i*4+2];msk[i]=md[i*4+3]>40?0:255}
+ const names=s.inputNames,feeds={};feeds[names[0]]=new o.Tensor('uint8',img,[1,3,h,w]);feeds[names[1]]=new o.Tensor('uint8',msk,[1,1,h,w]);
+ const res=await s.run(feeds),t=res[s.outputNames[0]],od=t.data,oc=mkC(w,h),og=oc.getContext('2d'),im=og.createImageData(w,h);
+ for(let i=0;i<P;i++){im.data[i*4]=od[i];im.data[i*4+1]=od[P+i];im.data[i*4+2]=od[2*P+i];im.data[i*4+3]=255}
+ og.putImageData(im,0,0);
+ const back=mkC(Math.round(r.w),Math.round(r.h)),bg=back.getContext('2d');bg.imageSmoothingQuality='high';bg.drawImage(oc,0,0,back.width,back.height);
+ return back;
+}
+/* résultat = pixels reconstruits seulement dans la sélection (bord adouci), le reste transparent */
+async function inpaintSel(src,mask,grow){
+ const b=maskBox(mask);if(!b)throw new Error('sélection vide');
+ const g0=grow||0,m2=mkC(),mg=m2.getContext('2d');mg.filter=`blur(${Math.max(1,g0/2)}px)`;
+ for(const [dx,dy] of [[0,0],[g0,0],[-g0,0],[0,g0],[0,-g0],[g0*.7,g0*.7],[-g0*.7,g0*.7],[g0*.7,-g0*.7],[-g0*.7,-g0*.7]])mg.drawImage(mask,dx,dy);
+ const side=Math.max(b.w,b.h)*1.8+g0*4,cx=b.x+b.w/2,cy=b.y+b.h/2;
+ const r={x:Math.max(0,cx-side/2),y:Math.max(0,cy-side/2)};r.w=Math.min(S.W-r.x,side);r.h=Math.min(S.H-r.y,side);
+ const patch=await inpaintCrop(src,m2,r),out=mkC(),og=out.getContext('2d');
+ og.drawImage(patch,r.x,r.y);og.globalCompositeOperation='destination-in';og.drawImage(m2,0,0);
+ return out;
+}
+function maskBox(m){const d=m.getContext('2d').getImageData(0,0,m.width,m.height).data;let x0=m.width,y0=m.height,x1=-1,y1=-1;
+ for(let y=0;y<m.height;y+=2)for(let x=0;x<m.width;x+=2)if(d[(y*m.width+x)*4+3]>40){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+ return x1<0?null:{x:x0,y:y0,w:x1-x0+2,h:y1-y0+2}}
+/* super résolution par tuiles (évite de saturer la mémoire du téléphone) */
+async function upscale2(src){
+ const sr=await srModel(),W=src.width,H=src.height,T=192,P=12,out=mkC(W*2,H*2),og=out.getContext('2d');
+ const tiles=[];for(let y=0;y<H;y+=T)for(let x=0;x<W;x+=T)tiles.push([x,y]);
+ let n=0;
+ for(const [x,y] of tiles){
+  const x0=Math.max(0,x-P),y0=Math.max(0,y-P),x1=Math.min(W,x+T+P),y1=Math.min(H,y+T+P),c=mkC(x1-x0,y1-y0);c.getContext('2d').drawImage(src,-x0,-y0);
+  const r=await sr(await rawOf(c)),oc=canvasOfRaw(Array.isArray(r)?r[0]:r);
+  const sx=(x-x0)*2,sy=(y-y0)*2,w=Math.min(T,W-x)*2,h=Math.min(T,H-y)*2,kx=oc.width/((x1-x0)*2),ky=oc.height/((y1-y0)*2);
+  og.drawImage(oc,sx*kx,sy*ky,w*kx,h*ky,x*2,y*2,w,h);
+  n++;iaProg(10+n/tiles.length*88,`Amélioration : ${n} / ${tiles.length}`);
+  await new Promise(r=>setTimeout(r,0));
+ }
+ return out;
+}
+const loadUrl=u=>new Promise((res,rej)=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>res(i);i.onerror=()=>rej(new Error('image indisponible'));i.src=u});
+async function pollinations(prompt,w,h){
+ const k=Math.min(1,1280/Math.max(w,h)),W=Math.round(w*k/8)*8,H=Math.round(h*k/8)*8,gk=(cfg.keys.gemini||'').trim();
+ iaProg(30,'Pollinations crée l\'image (10 à 40 s)…');
+ const u=`https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=${W}&height=${H}&nologo=true&seed=${Math.floor(Math.random()*1e9)}`;
+ let res,why='';
+ try{res=await fetch(u,{mode:'cors'})}catch(e){why='Pollinations ne répond pas (connexion ou service indisponible).'}
+ if(res&&res.ok&&/^image\//.test(res.headers.get('content-type')||''))return loadUrl(URL.createObjectURL(await res.blob()));
+ if(res){const j=await res.json().catch(()=>({})),m=String(j.error?.message||j.error||'');
+  const wait=(m.match(/after (\d+)s/)||[])[1];
+  why=res.status===402?`Le service gratuit Pollinations accepte 1 image toutes les 45 s.${wait?` Réessayez dans ${wait} s.`:' Réessayez dans une minute.'}`
+   :/turnstile/i.test(m)?'Pollinations refuse les demandes venant de cette adresse (protection anti-robots). Utilisez la version en ligne de l\'atelier.'
+   :`Pollinations a refusé la demande (${res.status}).`}
+ /* clé Gemini gratuite réglée : elle prend le relais */
+ if(gk){iaProg(40,'Pollinations indisponible, Gemini crée l\'image…');return geminiImage(gk,[{text:`Create a photo-quality image, aspect ratio ${W}:${H}, no text unless asked: ${prompt}`}])}
+ throw new Error(why+' Ou réglez une clé Gemini gratuite (Marque, Moteur d\'IA) pour générer sans attendre.');
+}
+async function geminiImage(key,parts){
+ const res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{parts}],generationConfig:{responseModalities:['IMAGE','TEXT']}})});
+ const j=await res.json().catch(()=>({}));
+ if(!res.ok)throw new Error('Gemini : '+String(j.error?.message||res.status).slice(0,160));
+ const part=(j.candidates?.[0]?.content?.parts||[]).find(p=>p.inlineData||p.inline_data);
+ if(!part)throw new Error('Gemini n\'a pas renvoyé d\'image. Essayez une autre phrase.');
+ const d=part.inlineData||part.inline_data;return loadUrl(`data:${d.mimeType||d.mime_type};base64,${d.data}`);
+}
+function coverDraw(g,img,x,y,w,h){const k=Math.max(w/img.width,h/img.height),dw=img.width*k,dh=img.height*k;g.drawImage(img,x+(w-dw)/2,y+(h-dh)/2,dw,dh)}
+async function genImage(prompt,place){
+ const img=await pollinations(prompt,S.W,S.H),c=mkC(),g=c.getContext('2d');coverDraw(g,img,0,0,S.W,S.H);
+ if(place==='base'){S.baseAlpha=false;setBaseCanvas(c);commit();render();return 'Image générée placée comme photo de fond.'}
+ const el=newRaster('Image générée',c,0);el.dirty=true;commit();buildLayers();buildProps();render();
+ return 'Image générée ajoutée en calque. Déplacez-la, masquez-la ou réglez son opacité dans Modifier.';
+}
+async function fillSel_IA(prompt){
+ paint(ctx);const src=mkC();src.getContext('2d').drawImage(cv,0,0);
+ let out;
+ if(!prompt)out=await inpaintSel(src,selC,8);
+ else{
+  const b=maskBox(selC),gk=(cfg.keys.gemini||'').trim();
+  const r={x:Math.max(0,b.x-b.w*.25),y:Math.max(0,b.y-b.h*.25)};r.w=Math.min(S.W-r.x,b.w*1.5);r.h=Math.min(S.H-r.y,b.h*1.5);
+  let patch;
+  if(gk)patch=await geminiFill(src,r,prompt,gk);
+  else{const img=await pollinations(prompt,b.w,b.h);patch=mkC(Math.round(r.w),Math.round(r.h));coverDraw(patch.getContext('2d'),img,b.x-r.x,b.y-r.y,b.w,b.h)}
+  const soft=mkC(),sg=soft.getContext('2d');sg.filter='blur(3px)';sg.drawImage(selC,0,0);
+  out=mkC();const og=out.getContext('2d');og.drawImage(patch,r.x,r.y,r.w,r.h);og.globalCompositeOperation='destination-in';og.drawImage(soft,0,0);
+ }
+ const el=newRaster(prompt?'Remplissage : '+prompt.slice(0,24):'Remplissage IA',out,S.els.length);el.dirty=true;deselect();commit();buildLayers();buildProps();render();
+ return 'Zone remplie sur un calque à part. Annuler pour revenir en arrière.';
+}
+/* Gemini (clé gratuite de l'utilisateur) : modifie la zone en tenant compte de l'image autour */
+async function geminiFill(src,r,prompt,key){
+ iaProg(30,'Gemini modifie la zone…');
+ const crop=mkC(Math.round(r.w),Math.round(r.h));crop.getContext('2d').drawImage(src,-r.x,-r.y);
+ const mk=mkC(crop.width,crop.height),mg=mk.getContext('2d');mg.fillStyle='#000';mg.fillRect(0,0,mk.width,mk.height);mg.drawImage(selC,-r.x,-r.y);
+ const b64=c=>c.toDataURL('image/png').split(',')[1];
+ const img=await geminiImage(key,[{text:`Edit the first image. In the area shown in white on the second image (mask), add: ${prompt}. Keep everything outside that area identical, same framing and size. Return only the edited image.`},{inline_data:{mime_type:'image/png',data:b64(crop)}},{inline_data:{mime_type:'image/png',data:b64(mk)}}]);
+ const c=mkC(crop.width,crop.height);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c;
+}
+/* agrandir : toile plus grande, puis l'IA prolonge le décor dans les bords vides */
+async function expandTo(v){
+ const W=S.W,H=S.H;let nW,nH;
+ if(v.startsWith('pad:')){const k=+v.slice(4);nW=Math.round(W*(1+2*k));nH=Math.round(H*(1+2*k))}
+ else{const [a,b]=v.split(':').map(Number),R=a/b;if(W/H<R){nH=H;nW=Math.round(H*R)}else{nW=W;nH=Math.round(W/R)}}
+ if(nW===W&&nH===H)return 'L\'image a déjà ce format.';
+ if(Math.max(nW,nH)>MAXD){const k=MAXD/Math.max(nW,nH);nW=Math.round(nW*k);nH=Math.round(nH*k)}
+ const ox=(nW-W)/2,oy=(nH-H)/2;
+ /* image de travail : photo + calques actuels, posée au centre de la nouvelle toile */
+ paint(ctx);const src=mkC(nW,nH),sg=src.getContext('2d');
+ /* vide pré-rempli avec l'image étirée et floutée : pas de noir qui ferait une ligne sombre à la jointure */
+ sg.filter='blur(24px)';sg.drawImage(cv,-24,-24,nW+48,nH+48);sg.filter='none';sg.drawImage(cv,ox,oy);
+ const hole=mkC(nW,nH),hg=hole.getContext('2d');hg.fillStyle='#fff';hg.fillRect(0,0,nW,nH);hg.clearRect(ox+2,oy+2,W-4,H-4);
+ const patch=await inpaintCrop(src,hole,{x:0,y:0,w:nW,h:nH});
+ const nb=mkC(nW,nH),ng=nb.getContext('2d');ng.drawImage(patch,0,0);ng.drawImage(base,ox,oy);
+ docTransform.base=nb;canvasSize(nW,nH,.5,.5,null);
+ return `Image agrandie : ${nW} × ${nH} px.`;
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ia]');if(b&&IA[b.dataset.ia])IA[b.dataset.ia](b)});
+
 async function boot(){
  const fl=document.fonts?Promise.all(['Anton','Inter','Space Grotesk'].map(f=>document.fonts.load(`700 40px "${f}"`))).catch(()=>{}):Promise.resolve();
  await Promise.race([fl,new Promise(r=>setTimeout(r,2500))]);
@@ -2580,17 +2921,28 @@ async function boot(){
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&userWork){clearTimeout(saveT);saveNow()}});
 
 /* ---------- mobile : onglets du bas pour ranger les sections ---------- */
-const phone=matchMedia('(max-width:720px)');let mt=store.get('atelier.mtab','edit');
+const phone=matchMedia('(max-width:900px)');
+const PANELS=['edit','layers','image','ai','brand'];
+let mt=store.get('atelier.mtab','edit'),lastP=PANELS.includes(mt)?mt:'edit';
+if(!PANELS.includes(mt)&&mt!=='poster')mt='edit';
+/* mt : panneau ouvert ; « poster » (téléphone) = affiche seule, panneau fermé */
 function mtab(t){
- mt=t;document.body.dataset.mt=t;store.set('atelier.mtab',t);
- document.querySelectorAll('[data-m]').forEach(n=>n.classList.toggle('mshow',n.dataset.m===t));
+ if(t==='poster'&&!phone.matches)t=lastP;
+ if(t!=='poster'&&!PANELS.includes(t))t='edit';
+ mt=t;if(t!=='poster')lastP=t;document.body.dataset.mt=t;store.set('atelier.mtab',t);
+ document.querySelectorAll('.panel').forEach(n=>n.classList.toggle('on',n.dataset.p===lastP));
+ document.querySelectorAll('#rail button').forEach(b=>b.setAttribute('aria-selected',b.dataset.p===lastP));
  document.querySelectorAll('#mnav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.mt===t));
+ requestAnimationFrame(()=>{if(typeof moveSeg==='function')document.querySelectorAll('.panel.on .seg.slide').forEach(moveSeg)});
 }
-$('#mnav').onclick=e=>{const b=e.target.closest('button');if(!b)return;const same=b.dataset.mt===mt;mtab(b.dataset.mt);if(!same)scrollTo({top:0,behavior:'auto'})};
+$('#rail').onclick=e=>{const b=e.target.closest('button');if(b)mtab(b.dataset.p)};
+/* sur téléphone, toucher l'onglet déjà ouvert referme le panneau */
+$('#mnav').onclick=e=>{const b=e.target.closest('button');if(!b)return;mtab(b.dataset.mt===mt&&mt!=='poster'?'poster':b.dataset.mt)};
+phone.addEventListener('change',()=>mtab(mt));
 const mirror=(src,dst)=>{const f=()=>{$(dst).textContent=$(src).textContent};new MutationObserver(f).observe($(src),{childList:true,characterData:true,subtree:true});f()};
-mirror('#nLay','#mbLay');mirror('#nSug','#mbSug');
-/* toucher un élément sur l'affiche ou dans les calques ouvre directement ses réglages */
-const openEdit=()=>{if(phone.matches&&mt!=='edit')mtab('edit')};
+mirror('#nLay','#mbLay');mirror('#nSug','#mbSug');mirror('#nLay','#rbLay');mirror('#nSug','#rbSug');
+/* toucher un élément sur l'affiche ouvre ses réglages ; depuis la liste des calques, on reste sur les calques */
+const openEdit=from=>{if(from==='layers'&&lastP==='layers')return;if(mt!=='edit')mtab('edit')};
 mtab(mt);
 /* ---------- application installable (PC, smartphone, tablette) ---------- */
 let installEvt=null;
@@ -2602,7 +2954,7 @@ addEventListener('appinstalled',()=>{installEvt=null;$('#install').hidden=true})
 if(canPWA&&!standalone&&/iPhone|iPad|iPod/.test(navigator.userAgent+(navigator.maxTouchPoints>1&&navigator.platform==='MacIntel'?'iPad':'')))$('#install').hidden=false;
 $('#install').onclick=async()=>{
  if(installEvt){installEvt.prompt();const c=await installEvt.userChoice.catch(()=>null);if(c?.outcome==='accepted')$('#install').hidden=true;installEvt=null;return}
- if(phone.matches)mtab('ai');status('#anStatus','Sur iPhone ou iPad : touchez Partager, puis « Sur l\'écran d\'accueil ».','ok');
+ mtab('ai');status('#anStatus','Sur iPhone ou iPad : touchez Partager, puis « Sur l\'écran d\'accueil ».','ok');
 };
 buildProv();buildProps();boot();
 if(window.claude){
