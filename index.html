@@ -871,6 +871,31 @@ kbd{font:600 12px/1 ui-monospace,monospace;background:var(--field);border:1px so
 .cp-th{aspect-ratio:auto;background:none;display:flex;justify-content:center;padding:10px 10px 0}
 .cp-th img{width:auto;max-width:100%;height:auto;max-height:180px;object-fit:contain;border-radius:4px}
 .vp-form .exl .pl output{float:right;color:inherit}
+
+/* lot 14 : page échange de visage */
+.fs-pair{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
+.fs-tile{aspect-ratio:4/5;min-height:0;overflow:hidden}
+.fs-tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.fs-tile span{position:relative;z-index:1;background:rgba(0,0,0,.55);color:#fff;border-radius:6px;padding:2px 7px;margin-top:auto}
+.fs-tile.set{justify-content:flex-end;padding-bottom:8px}
+.fs-tile .vx{z-index:2}
+.fs-arrow{font-size:22px;color:var(--mute)}
+.fs-tips{margin:12px 0 0;padding-left:18px;color:var(--mute);font-size:12.5px;line-height:1.5}
+.fs-ok{margin-top:12px;align-items:flex-start;font-size:13px}
+.fs-ok input{margin-top:3px;flex:none}
+.fs-cmp{position:relative;max-width:560px;margin:0 auto;border-radius:14px;overflow:hidden;background:#111;user-select:none}
+.fs-cmp img{display:block;width:100%;height:auto}
+.fs-cmp .fs-after{position:absolute;inset:0;height:100%;object-fit:cover;clip-path:inset(0 0 0 var(--p))}
+.fs-bar{position:absolute;top:0;bottom:0;left:var(--p);width:3px;margin-left:-1.5px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.25);pointer-events:none}
+.fs-bar::after{content:'';position:absolute;top:50%;left:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+.fs-cmp input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
+.fs-l,.fs-r{position:absolute;top:10px;font-size:11px;font-weight:700;color:#fff;background:rgba(0,0,0,.55);padding:3px 8px;border-radius:6px;pointer-events:none}
+.fs-l{left:10px}.fs-r{right:10px}
+.fs-acts{justify-content:center;margin-top:14px;flex-wrap:wrap}
+.fs-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:16px}
+.fs-step{display:flex;gap:10px;align-items:flex-start;background:var(--solid);border-radius:14px;padding:12px;font-size:13px}
+.fs-step b{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--pri);color:#fff;font-size:13px}
+.fs-preview{display:flex;justify-content:center}.fs-preview img{max-width:100%;max-height:58vh;border-radius:12px}
 </style>
 </head>
 <body>
@@ -5071,6 +5096,105 @@ cp.addEventListener('keydown',e=>{if(e.key==='Escape'&&apps.hidden){e.stopPropag
 APPACT.collage=openCPage;
 apps.addEventListener('click',e=>{const b=e.target.closest('[data-app]');if(!b||cp.hidden||b.dataset.app==='collage')return;cp.classList.remove('open');document.body.classList.remove('vp-on');cp.hidden=true},true);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-st="collage"]');if(!b)return;e.stopImmediatePropagation();e.preventDefault();openCPage()},true);
+
+/* ================= Lot 14 : page « Échange de visage » (plein écran, avant / après) ================= */
+const FS={src:null,tgt:'poster',tgtImg:null,ok:false,busy:false,res:[],faces:{},cmp:50};
+/* même calcul que faceSwap (lot 7), mais rendu sur un canevas à part, pour l'aperçu avant / après */
+async function fsCompute(target,src,prog){
+ const fl=await faceModel();prog(55,'Recherche des visages…');
+ const ft=await bigFace(fl,target);if(!ft)throw {user:'Aucun visage trouvé sur l\'image cible. Le modèle reconnaît mal les visages de profil, cachés ou très petits.'};
+ const fsrc=await bigFace(fl,src);if(!fsrc)throw {user:'Aucun visage trouvé sur la photo du visage. Prenez une photo de face, bien éclairée.'};
+ prog(75,'Placement du nouveau visage…');
+ const W=target.width,H=target.height,out=mkC(W,H),og=out.getContext('2d'),tris=delaunay(ft),oval=OVAL.map(i=>ft[i]),cx=oval.reduce((a,p)=>a+p[0],0)/oval.length,cy=oval.reduce((a,p)=>a+p[1],0)/oval.length;
+ const inside=(x,y)=>{let r=false;for(let i=0,j=oval.length-1;i<oval.length;j=i++){const [xi,yi]=oval[i],[xj,yj]=oval[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)r=!r}return r};
+ for(const t of tris){const mx=(ft[t[0]][0]+ft[t[1]][0]+ft[t[2]][0])/3,my=(ft[t[0]][1]+ft[t[1]][1]+ft[t[2]][1])/3;if(inside(mx,my))warpTri(og,src,t.map(i=>fsrc[i]),t.map(i=>ft[i]))}
+ const fw=Math.max(...oval.map(p=>p[0]))-Math.min(...oval.map(p=>p[0])),m=mkC(W,H),mg=m.getContext('2d');mg.fillStyle='#fff';mg.beginPath();oval.forEach(([x,y],i)=>{const X=cx+(x-cx)*.93,Y=cy+(y-cy)*.93;i?mg.lineTo(X,Y):mg.moveTo(X,Y)});mg.closePath();mg.fill();
+ const mb=fxBlur(m,Math.max(2,fw*.045));
+ const od=og.getImageData(0,0,W,H),td=target.getContext('2d').getImageData(0,0,W,H).data,md=mb.getContext('2d').getImageData(0,0,W,H).data,o=od.data,st=[[0,0,0,0,0,0],[0,0,0,0,0,0]];let n=0;
+ for(let i=0;i<o.length;i+=16)if(md[i+3]>200&&o[i+3]>200){n++;for(let c=0;c<3;c++){st[0][c]+=o[i+c];st[0][c+3]+=o[i+c]**2;st[1][c]+=td[i+c];st[1][c+3]+=td[i+c]**2}}
+ if(n>20){const k=[0,1,2].map(c=>{const ms=st[0][c]/n,mt=st[1][c]/n,ss=Math.sqrt(Math.max(1,st[0][c+3]/n-ms*ms)),s2=Math.sqrt(Math.max(1,st[1][c+3]/n-mt*mt));return [ms,mt,Math.min(1.6,Math.max(.6,s2/ss))]});
+  for(let i=0;i<o.length;i+=4)if(o[i+3])for(let c=0;c<3;c++){const [ms,mt,r]=k[c],v=(o[i+c]-ms)*r+mt;o[i+c]=o[i+c]*.2+v*.8}
+  og.putImageData(od,0,0)}
+ og.globalCompositeOperation='destination-in';og.drawImage(mb,0,0);
+ const yaw=f=>{const n=f[1][0],l=f[234][0],r=f[454][0],d=Math.abs(r-l)||1;return Math.min(Math.abs(n-l),Math.abs(r-n))/d};
+ const full=mkC(W,H),fg=full.getContext('2d');fg.drawImage(target,0,0);fg.drawImage(out,0,0);
+ return {layer:out,full,before:target,prof:Math.min(yaw(ft),yaw(fsrc))<.25};
+}
+const fsTarget=()=>FS.tgt==='poster'?bgCanvas():FS.tgtImg?(()=>{const s=Math.min(1,1600/Math.max(FS.tgtImg.width,FS.tgtImg.height)),c=mkC(Math.round(FS.tgtImg.width*s),Math.round(FS.tgtImg.height*s));c.getContext('2d').drawImage(FS.tgtImg,0,0,c.width,c.height);return c})():null;
+const fsSrcCanvas=()=>{const i=FS.src,s=Math.min(1,1600/Math.max(i.width,i.height)),c=mkC(Math.round(i.width*s),Math.round(i.height*s));c.getContext('2d').drawImage(i,0,0,c.width,c.height);return c};
+const fp=document.createElement('div');fp.id='fpage';fp.className='vpage';fp.hidden=true;fp.setAttribute('role','dialog');fp.setAttribute('aria-modal','true');fp.setAttribute('aria-labelledby','fpT');
+document.body.appendChild(fp);
+let fsPoster='';
+function fRender(){
+ const r=FS.res[0];
+ fp.innerHTML=`<aside class="vp-side"><div class="vp-brand"><button class="logo" data-fapp="poster" aria-label="Retour à l'éditeur">${I('spark',18)}</button><b>Atelier IA</b></div><nav class="apps-list">${APPS.map(a=>a.h?`<h3>${a.h}</h3>`:`<button type="button" class="app8${a.id==='face'?' cur':''}" data-fapp="${a.id}"${a.id==='face'?' aria-current="page"':''}><span class="ai8">${I(a.ic,18)}</span><span class="tx8"><b>${a.t}</b></span></button>`).join('')}</nav></aside>
+ <section class="vp-main">
+  <header class="vp-hd"><button class="ib vp-menu" data-fmenu aria-label="Toutes les fonctionnalités">${I('menu8',20)}</button><div><h1 id="fpT">Échange de visage gratuit</h1>
+   <p>Posez le visage d'une photo sur celui de votre affiche ou d'une autre image. Le calcul se fait dans votre navigateur : vos photos ne sont envoyées nulle part.</p></div>
+   <button class="btn vp-back" data-fapp="poster">${I('poster',16)}<span>Retour à l'éditeur</span></button></header>
+  <div class="vp-grid">
+   <div class="vp-form card">
+    <h3 class="vp-h">Les deux images</h3>
+    <div class="fs-pair">
+     <button type="button" class="vref fs-tile${FS.src?' set':''}" data-fpick="src">${FS.src?`<img src="${FS.src.thumb}" alt="">`:I('face',24)}<span>Visage à poser</span>${FS.src?'<i class="vx" data-fclr="src" role="button" aria-label="Retirer">×</i>':''}</button>
+     <span class="fs-arrow" aria-hidden="true">→</span>
+     <button type="button" class="vref fs-tile set" data-fpick="tgt">${FS.tgt==='poster'?(fsPoster?`<img src="${fsPoster}" alt="">`:I('poster',24)):`<img src="${FS.tgtImg.thumb}" alt="">`}<span>${FS.tgt==='poster'?'Votre affiche':'Autre photo'}</span>${FS.tgt!=='poster'?'<i class="vx" data-fclr="tgt" role="button" aria-label="Revenir à l\'affiche">×</i>':''}</button>
+    </div>
+    <div class="exl"><span class="pl">Image cible</span>${segH('fp-tgt',[['poster','Mon affiche'],['file','Autre photo…']],FS.tgt)}</div>
+    <ul class="fs-tips"><li>Photos de face, bien éclairées, sans lunettes de soleil.</li><li>Le plus grand visage de chaque image est utilisé.</li><li>Le modèle de visage (4 Mo) se télécharge une seule fois.</li></ul>
+    <label class="ochk fs-ok"><input type="checkbox" id="fpOk"${FS.ok?' checked':''}> J'ai l'accord des personnes dont j'utilise le visage.</label>
+    <button class="btn pri wide vp-go" id="fpGo"${FS.busy?' disabled':''}>${I('face',18)}<span>${FS.busy?'Échange en cours…':'Échanger le visage'}</span></button>
+    <div class="vp-prog" id="fpProg"${FS.busy?'':' hidden'}><span></span></div><p class="status" id="fpSt" role="status" aria-live="polite"></p>
+   </div>
+   <div class="vp-gal">
+    ${r?`<h2 class="vp-gh">Avant / après</h2>
+    <div class="fs-cmp" style="--p:${FS.cmp}%"><img src="${r.beforeUrl}" alt="Avant"><img class="fs-after" src="${r.url}" alt="Après"><span class="fs-l">Avant</span><span class="fs-r">Après</span><i class="fs-bar"></i>
+     <input type="range" min="0" max="100" value="${FS.cmp}" id="fpCmp" aria-label="Comparer avant et après"></div>
+    ${r.prof?'<p class="note">Un des visages est de profil : le résultat est approximatif. Des photos de face donnent un meilleur rendu.</p>':''}
+    <div class="ip-acts fs-acts">${r.poster?`<button class="btn pri" data-fuse>${I('plus8',14)}Ajouter à l'affiche (calque)</button>`:''}<button class="btn" data-fdl>${I('download',14)}Télécharger (PNG)</button></div>`
+    :`<h2 class="vp-gh">Comment ça marche</h2>
+    <div class="fs-steps"><div class="fs-step"><b>1</b><span>Choisissez la photo du visage à poser.</span></div><div class="fs-step"><b>2</b><span>Gardez votre affiche comme cible, ou prenez une autre photo.</span></div><div class="fs-step"><b>3</b><span>Comparez avant / après, puis ajoutez le résultat en calque ou téléchargez-le.</span></div></div>
+    <div class="fs-preview">${FS.tgt==='poster'&&fsPoster?`<img src="${fsPoster}" alt="Votre affiche">`:FS.tgtImg?`<img src="${FS.tgtImg.thumb}" alt="Photo cible">`:''}</div>`}
+   </div>
+  </div>
+ </section>`;
+}
+function fStatus(t,k){const s=fp.querySelector('#fpSt');if(s){s.textContent=t||'';s.className='status'+(k?' '+k:'')}}
+function fProg(p,t){const b=fp.querySelector('#fpProg');if(b&&p!=null){b.hidden=false;b.firstElementChild.style.width=Math.max(3,Math.min(100,p))+'%'}if(t)fStatus(t)}
+function openFPage(){if(!apps.hidden)closeApps(false);[vp,ip,ap,cp].forEach(x=>{if(!x.hidden){x.hidden=true;x.classList.remove('open')}});aStop?.();
+ const c=bgCanvas(),s=480/Math.max(c.width,c.height),t=mkC(Math.round(c.width*s),Math.round(c.height*s));t.getContext('2d').drawImage(c,0,0,t.width,t.height);fsPoster=t.toDataURL('image/jpeg',.8);
+ fRender();fp.hidden=false;document.body.classList.add('vp-on');requestAnimationFrame(()=>fp.classList.add('open'))}
+function closeFPage(){if(fp.hidden)return;if(FS.busy){fStatus('Un échange est en cours : attendez la fin.','err');return}fp.classList.remove('open');document.body.classList.remove('vp-on');setTimeout(()=>{if(!fp.classList.contains('open'))fp.hidden=true},220);$('#appsBtn')?.focus()}
+async function fGenerate(){
+ if(FS.busy)return;
+ if(!FS.src){fStatus('Choisissez d\'abord la photo du visage à poser.','err');return}
+ if(!FS.ok){fStatus('Cochez l\'accord des personnes pour échanger un visage.','err');fp.querySelector('#fpOk')?.focus();return}
+ if(hosted){fStatus('Sur claude.ai, le modèle de visage ne peut pas se télécharger. Utilisez la version en ligne (lien d\'installation).','err');return}
+ const target=fsTarget();if(!target){fStatus('Choisissez la photo cible.','err');return}
+ FS.busy=true;fRender();fProg(5,'Chargement du modèle de visage…');
+ try{const r=await fsCompute(target,fsSrcCanvas(),fProg);
+  const blob=await new Promise(z=>r.full.toBlob(z,'image/png'));
+  FS.res.unshift({...r,blob,url:URL.createObjectURL(blob),beforeUrl:r.before.toDataURL('image/jpeg',.9),poster:FS.tgt==='poster'});FS.cmp=50;
+  FS.busy=false;fRender();fStatus('Visage échangé. Glissez le curseur pour comparer avant / après.','ok');
+ }catch(e){FS.busy=false;fRender();fStatus(e?.user||errMsg(e),'err')}
+}
+fp.addEventListener('click',async e=>{
+ const t=e.target;
+ const a=t.closest('[data-fapp]');if(a){const id=a.dataset.fapp;if(id==='face')return;if(FS.busy){fStatus('Un échange est en cours : attendez la fin.','err');return}closeFPage();if(id!=='poster')setTimeout(()=>APPACT[id]?.(),160);return}
+ if(t.closest('[data-fmenu]')){openApps();return}
+ const cl=t.closest('[data-fclr]');if(cl){e.stopPropagation();if(cl.dataset.fclr==='src')FS.src=null;else{FS.tgt='poster';FS.tgtImg=null}fRender();return}
+ const pk=t.closest('[data-fpick]');if(pk){if(pk.dataset.fpick==='tgt'&&FS.tgt==='poster')return;const [im]=await pickImgs(false);if(!im)return;if(pk.dataset.fpick==='src')FS.src=im;else FS.tgtImg=im;fRender();return}
+ const seg=t.closest('.exopt .btn');if(seg&&seg.parentElement.id==='fp-tgt'){if(seg.dataset.v==='file'){const [im]=await pickImgs(false);if(!im)return;FS.tgtImg=im;FS.tgt='file'}else FS.tgt='poster';fRender();return}
+ if(t.closest('#fpGo')){fGenerate();return}
+ if(t.closest('[data-fuse]')){const r=FS.res[0];if(!r)return;closeFPage();setTimeout(()=>{const at=S.els[0]&&isRetLayer(S.els[0])?1:0;const c=mkC(),g=c.getContext('2d');g.drawImage(r.layer,0,0,S.W,S.H);newRaster('Visage échangé',c,at);commit();buildLayers();buildProps();render();toast('Visage ajouté sur un calque à part : réglez son opacité, gommez les bords, ou Annuler.');if(phone.matches)mtab('poster')},240);return}
+ if(t.closest('[data-fdl]')){const r=FS.res[0];if(r)saveFiles([{blob:r.blob,name:`${fileSlug()}-visage.png`}]).catch(err=>fStatus(errMsg(err),'err'))}
+});
+fp.addEventListener('change',e=>{if(e.target.id==='fpOk')FS.ok=e.target.checked});
+fp.addEventListener('input',e=>{if(e.target.id==='fpCmp'){FS.cmp=+e.target.value;fp.querySelector('.fs-cmp')?.style.setProperty('--p',FS.cmp+'%')}});
+fp.addEventListener('keydown',e=>{if(e.key==='Escape'&&apps.hidden){e.stopPropagation();closeFPage()}});
+APPACT.face=openFPage;
+apps.addEventListener('click',e=>{const b=e.target.closest('[data-app]');if(!b||fp.hidden||b.dataset.app==='face')return;if(FS.busy){e.stopImmediatePropagation();closeApps(false);return}fp.classList.remove('open');document.body.classList.remove('vp-on');fp.hidden=true},true);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-st="face"]');if(!b)return;e.stopImmediatePropagation();e.preventDefault();openFPage()},true);
 
 async function boot(){
  const fl=document.fonts?Promise.all(['Anton','Inter','Space Grotesk'].map(f=>document.fonts.load(`700 40px "${f}"`))).catch(()=>{}):Promise.resolve();
