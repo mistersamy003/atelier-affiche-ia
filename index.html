@@ -662,6 +662,16 @@ a{color:var(--sel)}
 .rtsrc{position:absolute;width:24px;height:24px;margin:-12px 0 0 -12px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.6),inset 0 0 0 1px rgba(0,0,0,.6);pointer-events:none}
 .rtsrc::before,.rtsrc::after{content:"";position:absolute;left:50%;top:50%;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.45)}
 .rtsrc::before{width:2px;height:10px;margin:-5px 0 0 -1px}.rtsrc::after{width:10px;height:2px;margin:-1px 0 0 -5px}
+.fxh{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:12px 0 6px;font-weight:600}
+.fxl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.fxl .btn{width:100%;justify-content:flex-start;font-size:13px;padding:9px 12px;white-space:normal;text-align:left;line-height:1.2}
+.fxtop{display:flex;align-items:center;gap:10px}.fxtop b{font-size:15px}
+.fxs{display:grid;grid-template-columns:minmax(84px,auto) 1fr 46px;align-items:center;gap:10px;margin:8px 0;font-size:13px;color:var(--mute)}
+.fxs input[type=range]{width:100%;accent-color:var(--sel)}.fxs b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+.fxs input[type=color]{width:44px;height:28px;border:0;background:none;padding:0;cursor:pointer}
+.fxgraph{display:block;width:100%;max-width:300px;aspect-ratio:1;margin:8px auto 0;border-radius:12px;touch-action:none;cursor:crosshair;background:var(--card2,rgba(127,127,140,.08))}
+.fxgraph.short{aspect-ratio:256/100;cursor:default}
+.fxch{margin-top:8px}.fxok{margin-top:12px;justify-content:flex-end}.fxok .btn{flex:1}
+.fxrow{display:flex;margin:10px 0 4px;font-weight:600;color:var(--ink)}
 .iaprog{margin-top:12px;display:grid;gap:6px}
 .iaprog[hidden]{display:none}
 .iaprog .bar{height:6px;border-radius:99px;background:var(--field2);overflow:hidden}
@@ -747,6 +757,10 @@ a{color:var(--sel)}
     <button class="tile" data-img="flipv" data-i="flipv">Retourner</button>
    </div>
   </section>
+<section class="card" id="fxCard">
+   <div class="ch"><h2>Réglages et filtres</h2><span class="chip" id="fxTarget"></span></div>
+   <div id="fxBody"></div>
+</section>
 <details class="card" open>
    <summary><h2>Fond et couleurs</h2><span class="chev" data-i="chev"></span></summary>
    <div class="seg slide" id="modeSeg" style="margin-top:6px"><button data-mode="retouch">Retouche</button><button data-mode="rebuild">Reconstruit</button></div>
@@ -2123,14 +2137,15 @@ const dpr=()=>Math.min(2,window.devicePixelRatio||1);
 
 /* ---------- rendu des calques : opacité, fusion, masque ---------- */
 let fxC=null;
-const hasFx=el=>(el.op!=null&&el.op<100)||(el.blend&&el.blend!=='source-over')||!!el.mask;
+const hasFx=el=>(el.op!=null&&el.op<100)||(el.blend&&el.blend!=='source-over')||!!el.mask||fxOn(el);
 function fxDraw(g,el){
  if(!fxC||fxC.width!==S.W||fxC.height!==S.H)fxC=mkC();
  const t=fxC.getContext('2d');t.setTransform(1,0,0,1,0,0);t.globalAlpha=1;t.globalCompositeOperation='source-over';t.filter='none';t.clearRect(0,0,S.W,S.H);
  drawBody(t,el);
  const m=el.mask&&imgs[el.mask];
  if(m){t.globalCompositeOperation='destination-in';t.drawImage(m,0,0);t.globalCompositeOperation='source-over'}
- g.save();g.globalAlpha=(el.op??100)/100;g.globalCompositeOperation=el.blend||'source-over';g.drawImage(fxC,0,0);g.restore();
+ g.save();g.globalAlpha=(el.op??100)/100;g.globalCompositeOperation=el.blend||'source-over';
+ if(fxOn(el)){const L=fxLayers(el,fxC);if(L.under)g.drawImage(L.under,0,0);g.drawImage(fxC,0,0);if(L.over)g.drawImage(L.over,0,0)}else g.drawImage(fxC,0,0);g.restore();
 }
 function drawShape(g,el,b,rad){
  const k=el.kind||'rect',sw=(el.sw||0)/100*Math.min(S.W,S.H);
@@ -2592,7 +2607,7 @@ function layerCard(el){
  if(!el.mask)h+=`<button class="btn" id="mk-add">${I('mask',16)}Ajouter</button>`+(hasSel?`<button class="btn" id="mk-sel">Depuis la sélection</button>`:'');
  else h+=`<button class="btn" id="mk-edit" aria-pressed="${T.maskEdit}">${T.maskEdit?'Modification…':'Modifier'}</button><button class="btn" id="mk-inv">Inverser</button>${el.type==='raster'?'<button class="btn" id="mk-apply">Appliquer</button>':''}<button class="btn" id="mk-del">Retirer</button>`;
  h+=`</div></div><div class="mrow" style="margin-top:12px">${el.type!=='raster'?`<button class="btn" id="lk-px">${I('raster',16)}Pixelliser</button>`:''}${i>0?`<button class="btn" id="lk-merge">${I('merge',16)}Fusionner vers le bas</button>`:''}</div></section>`;
- return h;
+ return h+fxCard(el);
 }
 function shapeCard(el){
  return `<section class="card"><div class="ch"><h2>Forme</h2></div>
@@ -3099,6 +3114,271 @@ const rtOpts=()=>{
 ACT.rtSrc=()=>{srcPick=!srcPick;buildOpts();if(srcPick)toast('Touchez l\'endroit à copier.')};
 /* dessine la source du tampon sur l'affiche */
 function rtMarks(){if(T.tool!=='retouch'||T.rt!=='clone')return '';const c=pv?.cross||(cloneSrc&&pctOf(cloneSrc));return c?`<i class="rtsrc" style="left:${c.x}%;top:${c.y}%"></i>`:''}
+
+/* =====================================================================
+   LOT 3 : RÉGLAGES, FILTRES ET EFFETS DE CALQUE
+   Réglages et filtres : carte du panneau Image, aperçu en direct sur l'affiche.
+   Cible : le calque pixel ou l'image choisis, sinon la photo (et son calque
+   « Retouche »). Une sélection limite l'effet à la zone choisie.
+   Effets de calque (ombre, contour, lueur, biseau) : panneau Modifier, non
+   destructifs, réglables à tout moment.
+   ===================================================================== */
+const clamp8=v=>v<0?0:v>255?255:v;
+/* flou en boîte rapide (3 passes ≈ flou gaussien), alpha prémultiplié pour éviter les franges sombres */
+function blurData(d,w,h,sigma){
+ if(sigma<.5)return;const n=w*h*4,a=new Float32Array(n),b=new Float32Array(n);
+ for(let i=0;i<n;i+=4){const al=d[i+3]/255;a[i]=d[i]*al;a[i+1]=d[i+1]*al;a[i+2]=d[i+2]*al;a[i+3]=d[i+3]}
+ const r=Math.max(1,Math.round(Math.sqrt(12*sigma*sigma/3+1)/2));
+ const pass=(s,t,len,count,step,line)=>{const k=1/(2*r+1);
+  for(let l=0;l<count;l++){const o=l*line;for(let c=0;c<4;c++){let v=0;
+   for(let j=-r;j<=r;j++)v+=s[o+Math.min(len-1,Math.max(0,j))*step+c];
+   for(let x=0;x<len;x++){t[o+x*step+c]=v*k;v+=s[o+Math.min(len-1,x+r+1)*step+c]-s[o+Math.max(0,x-r)*step+c]}}}};
+ for(let it=0;it<3;it++){pass(a,b,w,h,4,w*4);pass(b,a,h,w,w*4,4)}
+ for(let i=0;i<n;i+=4){const al=a[i+3];d[i+3]=al;const f=al>0?255/al:0;d[i]=a[i]*f;d[i+1]=a[i+1]*f;d[i+2]=a[i+2]*f}
+}
+const L8=(d,i)=>d[i]*.299+d[i+1]*.587+d[i+2]*.114;
+/* courbe monotone (Fritsch-Carlson) : 256 valeurs */
+function curveLut(pts){
+ const p=[...pts].sort((a,b)=>a[0]-b[0]),n=p.length,lut=new Uint8ClampedArray(256);
+ if(n<2){for(let i=0;i<256;i++)lut[i]=i;return lut}
+ const dx=[],m=[],t=[];for(let i=0;i<n-1;i++){dx[i]=Math.max(1e-6,p[i+1][0]-p[i][0]);m[i]=(p[i+1][1]-p[i][1])/dx[i]}
+ t[0]=m[0];t[n-1]=m[n-2];for(let i=1;i<n-1;i++)t[i]=m[i-1]*m[i]<=0?0:(m[i-1]+m[i])/2;
+ for(let i=0;i<n-1;i++){if(m[i]===0){t[i]=t[i+1]=0;continue}const a=t[i]/m[i],b=t[i+1]/m[i],s=a*a+b*b;if(s>9){const k=3/Math.sqrt(s);t[i]=k*a*m[i];t[i+1]=k*b*m[i]}}
+ for(let x=0;x<256;x++){
+  if(x<=p[0][0]){lut[x]=p[0][1];continue}if(x>=p[n-1][0]){lut[x]=p[n-1][1];continue}
+  let i=0;while(x>p[i+1][0])i++;const h=dx[i],u=(x-p[i][0])/h,u2=u*u,u3=u2*u;
+  lut[x]=(2*u3-3*u2+1)*p[i][1]+(u3-2*u2+u)*h*t[i]+(-2*u3+3*u2)*p[i+1][1]+(u3-u2)*h*t[i+1];
+ }
+ return lut;
+}
+const rnd=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+
+/* ---------- la liste : réglages (pixels un par un) et filtres ---------- */
+const FX=[
+ {id:'expo',g:'adj',label:'Exposition',ps:[['ev','Exposition',-100,100,0,' '],['gam','Gamma',20,300,100,' ']],
+  px(d,w,h,p){const k=Math.pow(2,p.ev/50),gi=100/p.gam,lut=new Uint8ClampedArray(256);for(let v=0;v<256;v++)lut[v]=255*Math.pow(Math.min(1,v*k/255),gi);
+   for(let i=0;i<d.length;i+=4){d[i]=lut[d[i]];d[i+1]=lut[d[i+1]];d[i+2]=lut[d[i+2]]}}},
+ {id:'curves',g:'adj',label:'Courbes',ps:[],custom:'curves',
+  px(d,w,h,p){const c=p.curves,L=curveLut(c.rgb),R=curveLut(c.r),G=curveLut(c.g),B=curveLut(c.b);
+   for(let i=0;i<d.length;i+=4){d[i]=R[L[d[i]]];d[i+1]=G[L[d[i+1]]];d[i+2]=B[L[d[i+2]]]}}},
+ {id:'levels',g:'adj',label:'Niveaux',ps:[['ib','Noirs',0,254,0],['gm','Gamma',10,300,100],['iw','Blancs',1,255,255],['ob','Sortie noirs',0,255,0],['ow','Sortie blancs',0,255,255]],custom:'levels',
+  px(d,w,h,p){const lut=new Uint8ClampedArray(256),iw=Math.max(p.ib+1,p.iw);for(let v=0;v<256;v++){let x=Math.min(1,Math.max(0,(v-p.ib)/(iw-p.ib)));x=Math.pow(x,100/p.gm);lut[v]=p.ob+x*(p.ow-p.ob)}
+   for(let i=0;i<d.length;i+=4){d[i]=lut[d[i]];d[i+1]=lut[d[i+1]];d[i+2]=lut[d[i+2]]}}},
+ {id:'hsl',g:'adj',label:'Teinte / Saturation',ps:[['hu','Teinte',-180,180,0,'°'],['sa','Saturation',-100,100,0],['li','Luminosité',-100,100,0]],
+  px(d,w,h,p){const a=p.hu*Math.PI/180,c=Math.cos(a),s=Math.sin(a),
+   m=[.213+c*.787-s*.213,.715-c*.715-s*.715,.072-c*.072+s*.928,.213-c*.213+s*.143,.715+c*.285+s*.14,.072-c*.072-s*.283,.213-c*.213-s*.787,.715-c*.715+s*.715,.072+c*.928+s*.072],
+   sf=1+p.sa/100,l=p.li/100;
+   for(let i=0;i<d.length;i+=4){let r=d[i],g=d[i+1],b=d[i+2];
+    if(p.hu){const R=m[0]*r+m[1]*g+m[2]*b,G=m[3]*r+m[4]*g+m[5]*b,B=m[6]*r+m[7]*g+m[8]*b;r=R;g=G;b=B}
+    if(p.sa){const y=r*.299+g*.587+b*.114;r=y+(r-y)*sf;g=y+(g-y)*sf;b=y+(b-y)*sf}
+    if(l>0){r+=(255-r)*l;g+=(255-g)*l;b+=(255-b)*l}else if(l<0){r*=1+l;g*=1+l;b*=1+l}
+    d[i]=r;d[i+1]=g;d[i+2]=b}}},
+ {id:'vib',g:'adj',label:'Vibrance',ps:[['vi','Vibrance',-100,100,0],['sa','Saturation',-100,100,0]],
+  px(d,w,h,p){const v=p.vi/100,sf=1+p.sa/100;
+   for(let i=0;i<d.length;i+=4){let r=d[i],g=d[i+1],b=d[i+2];const mx=Math.max(r,g,b),mn=Math.min(r,g,b),sat=(mx-mn)/255,y=r*.299+g*.587+b*.114,
+    k=(1+v*(1-sat)*(v>0?1.4:1))*sf;d[i]=y+(r-y)*k;d[i+1]=y+(g-y)*k;d[i+2]=y+(b-y)*k}}},
+ {id:'bal',g:'adj',label:'Balance des couleurs',ps:[['cr','Cyan ↔ Rouge',-100,100,0],['mg','Magenta ↔ Vert',-100,100,0],['yb','Jaune ↔ Bleu',-100,100,0]],seg:['tone',[['sh','Ombres'],['mid','Tons moyens'],['hi','Hautes lumières']],'mid'],
+  px(d,w,h,p){const R=p.cr*.64,G=p.mg*.64,B=p.yb*.64;
+   for(let i=0;i<d.length;i+=4){const L=L8(d,i)/255,t=p.tone==='sh'?(1-L)*(1-L):p.tone==='hi'?L*L:1-Math.abs(2*L-1);d[i]+=R*t;d[i+1]+=G*t;d[i+2]+=B*t}}},
+ {id:'shl',g:'adj',label:'Ombres / Hautes lumières',ps:[['sh','Ombres',0,100,35],['hl','Hautes lumières',0,100,0]],
+  px(d,w,h,p){/* luminance floutée : éclaircit les zones sombres sans écraser le contraste local */
+   const m=new Uint8ClampedArray(d.length);for(let i=0;i<d.length;i+=4){const y=L8(d,i);m[i]=m[i+1]=m[i+2]=y;m[i+3]=255}
+   blurData(m,w,h,Math.max(4,Math.min(w,h)/60));const s=p.sh/100,hl=p.hl/100;
+   for(let i=0;i<d.length;i+=4){const L=m[i]/255,up=1+s*1.6*Math.pow(1-L,2),dn=1-hl*.55*Math.pow(Math.max(0,L-.35)/.65,2),k=up*dn;d[i]*=k;d[i+1]*=k;d[i+2]*=k}}},
+ {id:'bw',g:'adj',label:'Noir et blanc',ps:[['wr','Rouges',-100,200,40],['wg','Verts',-100,200,40],['wb','Bleus',-100,200,20],['tn','Teinte sépia',0,100,0]],
+  px(d,w,h,p){const s=Math.max(1,p.wr+p.wg+p.wb),t=p.tn/100;
+   for(let i=0;i<d.length;i+=4){const y=(d[i]*p.wr+d[i+1]*p.wg+d[i+2]*p.wb)/s;d[i]=y+38*t;d[i+1]=y+14*t;d[i+2]=y-26*t}}},
+ {id:'inv',g:'adj',label:'Inverser',ps:[],px(d){for(let i=0;i<d.length;i+=4){d[i]=255-d[i];d[i+1]=255-d[i+1];d[i+2]=255-d[i+2]}}},
+ {id:'thr',g:'adj',label:'Seuil',ps:[['t','Seuil',1,255,128]],px(d,w,h,p){for(let i=0;i<d.length;i+=4){const v=L8(d,i)>=p.t?255:0;d[i]=d[i+1]=d[i+2]=v}}},
+ {id:'post',g:'adj',label:'Postériser',ps:[['n','Niveaux',2,32,5]],px(d,w,h,p){const k=(p.n-1)/255,u=255/(p.n-1);for(let i=0;i<d.length;i+=4){d[i]=Math.round(d[i]*k)*u;d[i+1]=Math.round(d[i+1]*k)*u;d[i+2]=Math.round(d[i+2]*k)*u}}},
+ {id:'blur',g:'flt',label:'Flou',ps:[['r','Rayon',0,100,8,' px']],px(d,w,h,p){blurData(d,w,h,p.r/2)}},
+ {id:'motion',g:'flt',label:'Flou de mouvement',ps:[['ds','Distance',1,200,30,' px'],['an','Angle',0,180,0,'°']],
+  cv(src,p){const c=mkC(src.width,src.height),g=c.getContext('2d'),n=Math.max(2,Math.min(48,Math.round(p.ds/2))),a=p.an*Math.PI/180;
+   g.drawImage(src,0,0);for(let i=0;i<n;i++){const t=(i/(n-1)-.5)*p.ds;g.globalAlpha=1/(i+2);g.drawImage(src,Math.cos(a)*t,Math.sin(a)*t)}return c}},
+ {id:'sharp',g:'flt',label:'Netteté',ps:[['am','Quantité',0,300,80,' %'],['r','Rayon',1,20,3,' px']],
+  px(d,w,h,p){const b=new Uint8ClampedArray(d);blurData(b,w,h,p.r/2);const k=p.am/100;for(let i=0;i<d.length;i+=4){d[i]+=(d[i]-b[i])*k;d[i+1]+=(d[i+1]-b[i+1])*k;d[i+2]+=(d[i+2]-b[i+2])*k}}},
+ {id:'noise',g:'flt',label:'Grain',ps:[['am','Quantité',0,100,20]],chk:['mono','Grain noir et blanc',true],
+  px(d,w,h,p){const R=rnd(7),a=p.am*1.6;for(let i=0;i<d.length;i+=4){if(p.mono){const v=(R()-.5)*a;d[i]+=v;d[i+1]+=v;d[i+2]+=v}else{d[i]+=(R()-.5)*a;d[i+1]+=(R()-.5)*a;d[i+2]+=(R()-.5)*a}}}},
+ {id:'vig',g:'flt',label:'Vignette',ps:[['f','Force',0,100,50],['sz','Taille',0,100,45]],seg:['vc',[['dark','Sombre'],['light','Claire']],'dark'],
+  px(d,w,h,p){const f=p.f/100,s0=.25+p.sz/100*.7,cx=w/2,cy=h/2;
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const dd=Math.hypot((x-cx)/cx,(y-cy)/cy)/1.414;let t=(dd-s0*.6)/(1.05-s0*.6);if(t<=0)continue;t=Math.min(1,t);t=t*t*(3-2*t)*f;const i=(y*w+x)*4;
+    if(p.vc==='dark'){d[i]*=1-t;d[i+1]*=1-t;d[i+2]*=1-t}else{d[i]+=(255-d[i])*t;d[i+1]+=(255-d[i+1])*t;d[i+2]+=(255-d[i+2])*t}}}},
+ {id:'pix',g:'flt',label:'Pixéliser',ps:[['s','Taille des carrés',2,100,16,' px']],
+  cv(src,p){const w=src.width,h=src.height,sw=Math.max(1,Math.round(w/p.s)),sh=Math.max(1,Math.round(h/p.s)),t=mkC(sw,sh),tg=t.getContext('2d');tg.imageSmoothingQuality='high';tg.drawImage(src,0,0,sw,sh);
+   const c=mkC(w,h),g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(t,0,0,w,h);return c}},
+ {id:'half',g:'flt',label:'Demi-teinte',ps:[['s','Taille des points',4,60,10,' px']],seg:['hc',[['mono','Noir'],['color','Couleur']],'mono'],
+  cv(src,p){const w=src.width,h=src.height,s=p.s,cw=Math.ceil(w/s),ch=Math.ceil(h/s),t=mkC(cw,ch),tg=t.getContext('2d');tg.drawImage(src,0,0,cw*s,ch*s,0,0,cw,ch);const a=tg.getImageData(0,0,cw,ch).data,c=mkC(w,h),g=c.getContext('2d');
+   g.fillStyle='#fff';g.fillRect(0,0,w,h);g.save();g.globalCompositeOperation='destination-in';g.drawImage(src,0,0);g.restore();
+   for(let y=0;y<ch;y++)for(let x=0;x<cw;x++){const i=(y*cw+x)*4;if(a[i+3]<20)continue;const L=(a[i]*.299+a[i+1]*.587+a[i+2]*.114)/255,r=s*.72*Math.sqrt(1-L);if(r<.3)continue;
+    g.fillStyle=p.hc==='color'?`rgb(${a[i]},${a[i+1]},${a[i+2]})`:'#111';g.beginPath();g.arc(x*s+s/2,y*s+s/2,r,0,Math.PI*2);g.fill()}
+   return c}}
+];
+const fxOf=id=>FX.find(f=>f.id===id);
+const toCanvas=s=>{if(s instanceof HTMLCanvasElement)return s;const c=mkC(s.naturalWidth||s.width,s.naturalHeight||s.height);c.getContext('2d').drawImage(s,0,0,c.width,c.height);return c};
+
+/* ---------- cible et aperçu en direct ---------- */
+let ed=null,fxRaf=0;
+function fxTargets(){
+ const el=getSel();
+ if(el&&(el.type==='raster'||el.type==='image')&&imgs[el.src])return {label:el.type==='raster'?`calque « ${el.role} »`:'l\'image choisie',list:[{el,key:el.src,orig:toCanvas(imgs[el.src]),off:el.type==='raster'?layerOff(el,'raster'):null,dirty:el.dirty}]};
+ if(!base||S.mode==='rebuild')return null;
+ const list=[{base:true,orig:base,off:{x:0,y:0}}],r=S.els[0];
+ if(r&&r.type==='raster'&&r.role==='Retouche'&&imgs[r.src])list.push({el:r,key:r.src,orig:toCanvas(imgs[r.src]),off:layerOff(r,'raster'),dirty:r.dirty});
+ return {label:'la photo'+(list.length>1?' et sa retouche':''),list};
+}
+function fxCompute(f,p,t){
+ let out;
+ if(f.px){if(!t.data)t.data=t.orig.getContext('2d').getImageData(0,0,t.orig.width,t.orig.height);
+  const im=new ImageData(new Uint8ClampedArray(t.data.data),t.data.width,t.data.height);f.px(im.data,im.width,im.height,p);
+  out=t.out&&t.out.width===im.width&&t.out.height===im.height?t.out:mkC(im.width,im.height);out.getContext('2d').putImageData(im,0,0)}
+ else out=f.cv(t.orig,p);
+ /* la photo ou un calque transparent garde sa forme */
+ if(t.el&&t.el.type==='raster'||t.el?.type==='image'){const g=out.getContext('2d');g.save();g.globalCompositeOperation='destination-in';g.drawImage(t.orig,0,0);g.restore()}
+ /* sélection : effet seulement dans la zone choisie (bord adouci par la sélection) */
+ if(hasSel&&t.off){const m=mkC(out.width,out.height),mg=m.getContext('2d');mg.drawImage(out,0,0);mg.globalCompositeOperation='destination-in';mg.drawImage(selC,-t.off.x,-t.off.y);
+  const r=t.out2&&t.out2.width===out.width?t.out2:mkC(out.width,out.height),rg=r.getContext('2d');rg.clearRect(0,0,r.width,r.height);rg.drawImage(t.orig,0,0);rg.drawImage(m,0,0);t.out2=r;out=r}
+ else if(f.px)t.out=out;
+ return out;
+}
+function fxPreview(){
+ if(!ed||fxRaf)return;fxRaf=requestAnimationFrame(()=>{fxRaf=0;if(!ed)return;const f=fxOf(ed.id);
+  ed.list.forEach((t,i)=>{const o=fxCompute(f,ed.p,t);t.res=o;if(t.base)base=o;else{imgs['tmp_fx'+i]=o;t.el.src='tmp_fx'+i;t.el.dirty=true}});render()});
+}
+function fxCancel(quiet){
+ if(!ed)return;cancelAnimationFrame(fxRaf);fxRaf=0;
+ ed.list.forEach((t,i)=>{if(t.base)base=t.orig;else{t.el.src=t.key;t.el.dirty=t.dirty;delete imgs['tmp_fx'+i]}});
+ ed=null;render();if(!quiet)fxMenu();
+}
+function fxApply(){
+ if(!ed)return;cancelAnimationFrame(fxRaf);fxRaf=0;const f=fxOf(ed.id);
+ ed.list.forEach((t,i)=>{const o=t.res||fxCompute(f,ed.p,t);
+  if(t.base){base=t.orig;const c=mkC(o.width,o.height);c.getContext('2d').drawImage(o,0,0);setBaseCanvas(c)}
+  else{const k=rid();const c=mkC(o.width,o.height);c.getContext('2d').drawImage(o,0,0);imgs[k]=c;delete imgs['tmp_fx'+i];t.el.src=k;t.el.dirty=true;if(t.el.type==='raster')calcBB(t.el)}});
+ const name=f.label;ed=null;commit();buildLayers();buildProps();render();fxMenu();toast(`${name} appliqué. Annuler pour revenir en arrière.`);
+}
+/* tout clic ailleurs que dans la carte annule l'aperçu (rien n'est appliqué en douce) */
+document.addEventListener('pointerdown',e=>{if(ed&&!e.target.closest('#fxCard'))fxCancel()},true);
+
+/* ---------- carte « Réglages et filtres » ---------- */
+const fxBody=()=>$('#fxBody');
+function fxLabel(){if(ed)return;const t=fxTargets(),c=$('#fxTarget');if(c)c.textContent=t?'sur '+t.label:'';const n=$('#fxNote');if(n)n.textContent=hasSel?'La sélection limite l\'effet à la zone choisie.':'Pour ne régler qu\'une zone, sélectionnez-la d\'abord.'}
+function fxMenu(){
+ const b=fxBody();if(!b)return;const t=fxTargets();
+ $('#fxTarget').textContent=t?'sur '+t.label:'';
+ const btns=g=>FX.filter(f=>f.g===g).map(f=>`<button class="btn" data-fx-open="${f.id}">${f.label}</button>`).join('');
+ b.innerHTML=(t?'':`<p class="note" style="margin-top:0">Importez une photo, ou choisissez un calque pixel ou une image, pour régler ses couleurs.</p>`)+
+  `<h3 class="fxh">Réglages</h3><div class="fxl">${btns('adj')}</div><h3 class="fxh">Filtres</h3><div class="fxl">${btns('flt')}</div>
+  <p class="note">Aperçu en direct sur l'affiche, puis Appliquer. <span id="fxNote">${hasSel?'La sélection limite l\'effet à la zone choisie.':'Pour ne régler qu\'une zone, sélectionnez-la d\'abord.'}</span></p>`;
+}
+function fxOpen(id){
+ fxCancel(true);const f=fxOf(id),t=fxTargets();if(!t){toast('Importez d\'abord une photo, ou choisissez un calque pixel ou une image.');return}
+ const p={};for(const [k,,,,def] of f.ps)p[k]=def;if(f.seg)p[f.seg[0]]=f.seg[2];if(f.chk)p[f.chk[0]]=f.chk[2];
+ if(f.custom==='curves')p.curves={rgb:[[0,0],[255,255]],r:[[0,0],[255,255]],g:[[0,0],[255,255]],b:[[0,0],[255,255]]};
+ ed={id,p,list:t.list,ch:'rgb'};
+ const sl=([k,l,mn,mx,,u=''])=>`<label class="fxs"><span>${l}</span><input type="range" data-fp="${k}" min="${mn}" max="${mx}" value="${p[k]}"><b data-fv="${k}">${p[k]}${u.trim()}</b></label>`;
+ let h=`<div class="fxtop"><button class="btn" data-fx-back>${I('prev',16)}Retour</button><b>${f.label}</b></div><p class="note" style="margin:6px 0 4px">Sur ${t.label}${hasSel?', dans la sélection':''}.</p>`;
+ if(f.custom==='curves')h+=`<div class="seg static fxch">${[['rgb','RVB'],['r','Rouge'],['g','Vert'],['b','Bleu']].map(([v,l])=>`<button data-fx-ch="${v}" class="${v==='rgb'?'on':''}">${l}</button>`).join('')}</div><canvas id="fxCurve" class="fxgraph" width="256" height="256" aria-label="Courbe : glissez les points"></canvas><p class="note" style="margin:4px 0 0">Touchez la courbe pour ajouter un point, glissez-le. Sortez-le du cadre pour l'enlever.</p><div class="mrow" style="margin-top:8px"><button class="btn" data-fx-preset="s">Contraste en S</button><button class="btn" data-fx-preset="fade">Effet délavé</button><button class="btn" data-fx-preset="reset">Remettre à zéro</button></div>`;
+ if(f.custom==='levels')h+=`<canvas id="fxHist" class="fxgraph short" width="256" height="100" aria-label="Histogramme"></canvas><div class="mrow" style="margin:6px 0"><button class="btn" data-fx-auto>Auto</button></div>`;
+ if(f.seg)h+=`<div class="seg static" style="margin:6px 0">${f.seg[1].map(([v,l])=>`<button data-fx-seg="${v}" class="${p[f.seg[0]]===v?'on':''}">${l}</button>`).join('')}</div>`;
+ h+=f.ps.map(sl).join('');
+ if(f.chk)h+=`<label class="ochk" style="margin:6px 0"><input type="checkbox" data-fx-chk${p[f.chk[0]]?' checked':''}>${f.chk[1]}</label>`;
+ h+=`<div class="mrow fxok"><button class="btn" data-fx-cancel>Annuler</button><button class="btn pri" data-fx-apply>Appliquer</button></div>`;
+ fxBody().innerHTML=h;
+ if(f.custom==='curves')curveUI();if(f.custom==='levels')drawHist();
+ fxPreview();
+}
+function histOf(){const t=ed.list[0];if(!t.data)t.data=t.orig.getContext('2d').getImageData(0,0,t.orig.width,t.orig.height);const d=t.data.data,hs=new Uint32Array(256);for(let i=0;i<d.length;i+=16)if(d[i+3]>10)hs[Math.round(L8(d,i))]++;return hs}
+function drawHistTo(g,W,H,hs,col){const mx=Math.max(1,...[...hs].sort((a,b)=>b-a).slice(3,4));g.fillStyle=col;for(let x=0;x<256;x++){const v=Math.min(1,hs[x]/mx)*H;g.fillRect(x*W/256,H-v,W/256+.5,v)}}
+function drawHist(){
+ const c=$('#fxHist');if(!c||!ed)return;const g=c.getContext('2d'),hs=histOf(),p=ed.p;g.clearRect(0,0,256,100);drawHistTo(g,256,100,hs,'rgba(127,127,140,.55)');
+ g.fillStyle='rgba(255,106,43,.9)';g.fillRect(p.ib,0,1.5,100);g.fillRect(Math.max(p.ib+1,p.iw)-1.5,0,1.5,100);
+}
+function curveUI(){
+ const c=$('#fxCurve');if(!c)return;const g=c.getContext('2d'),hs=histOf();let drag=-1;
+ const pts=()=>ed.p.curves[ed.ch],col={rgb:'#e8e8f0',r:'#ff5b5b',g:'#3ddc84',b:'#4c8dff'};
+ const draw=()=>{g.clearRect(0,0,256,256);g.fillStyle='rgba(120,120,140,.12)';g.fillRect(0,0,256,256);drawHistTo(g,256,256,hs,'rgba(127,127,140,.35)');
+  g.strokeStyle='rgba(127,127,140,.35)';g.lineWidth=1;for(let i=64;i<256;i+=64){g.beginPath();g.moveTo(i,0);g.lineTo(i,256);g.moveTo(0,i);g.lineTo(256,i);g.stroke()}
+  g.beginPath();g.moveTo(0,256);g.lineTo(256,0);g.stroke();
+  const lut=curveLut(pts());g.strokeStyle=ed.ch==='rgb'?'#ff6a2b':col[ed.ch];g.lineWidth=2.5;g.beginPath();for(let x=0;x<256;x++){const y=256-lut[x];x?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();
+  for(const [x,y] of pts()){g.fillStyle='#fff';g.strokeStyle='#111';g.lineWidth=1.5;g.beginPath();g.arc(x,256-y,6,0,Math.PI*2);g.fill();g.stroke()}};
+ const at=e=>{const r=c.getBoundingClientRect();return [(e.clientX-r.left)/r.width*256,256-(e.clientY-r.top)/r.height*256]};
+ c.onpointerdown=e=>{e.preventDefault();c.setPointerCapture(e.pointerId);const [x,y]=at(e),P=pts();
+  drag=P.findIndex(([px,py])=>Math.hypot(px-x,py-y)<16);
+  if(drag<0){P.push([Math.round(x),Math.round(Math.min(255,Math.max(0,y)))]);P.sort((a,b)=>a[0]-b[0]);drag=P.findIndex(q=>q[0]===Math.round(x))}
+  draw();fxPreview()};
+ c.onpointermove=e=>{if(drag<0)return;const [x,y]=at(e),P=pts(),end=drag===0||drag===P.length-1;
+  const out=x<-20||x>276||y<-20||y>276;if(out&&!end&&P.length>2){P.splice(drag,1);drag=-1;draw();fxPreview();return}
+  const lo=drag>0?P[drag-1][0]+1:0,hi=drag<P.length-1?P[drag+1][0]-1:255;P[drag]=[Math.round(Math.min(hi,Math.max(lo,x))),Math.round(Math.min(255,Math.max(0,y)))];draw();fxPreview()};
+ c.onpointerup=c.onpointercancel=()=>{drag=-1};
+ ed.redraw=draw;draw();
+}
+/* clics et réglages dans la carte */
+document.addEventListener('click',e=>{
+ const card=e.target.closest('#fxCard');if(!card)return;const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.fxOpen)return fxOpen(b.dataset.fxOpen);
+ if('fxBack' in b.dataset||'fxCancel' in b.dataset)return fxCancel();
+ if('fxApply' in b.dataset)return fxApply();
+ if(!ed)return;const f=fxOf(ed.id);
+ if(b.dataset.fxSeg){ed.p[f.seg[0]]=b.dataset.fxSeg;b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));fxPreview()}
+ if(b.dataset.fxCh){ed.ch=b.dataset.fxCh;b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));ed.redraw?.()}
+ if(b.dataset.fxPreset){const c=ed.p.curves,k=b.dataset.fxPreset;c[ed.ch]=k==='s'?[[0,0],[64,48],[192,208],[255,255]]:k==='fade'?[[0,36],[128,132],[255,232]]:[[0,0],[255,255]];ed.redraw?.();fxPreview()}
+ if('fxAuto' in b.dataset){const hs=histOf(),tot=hs.reduce((a,b)=>a+b,0);let s=0,lo=0,hi=255;for(let i=0;i<256;i++){s+=hs[i];if(s>tot*.005){lo=i;break}}s=0;for(let i=255;i>=0;i--){s+=hs[i];if(s>tot*.005){hi=i;break}}
+  ed.p.ib=lo;ed.p.iw=Math.max(lo+1,hi);for(const k of ['ib','iw']){const r=card.querySelector(`[data-fp="${k}"]`);if(r){r.value=ed.p[k];card.querySelector(`[data-fv="${k}"]`).textContent=ed.p[k]}}drawHist();fxPreview()}
+});
+document.addEventListener('input',e=>{
+ if(!ed||!e.target.closest('#fxCard'))return;const t=e.target;
+ if(t.dataset.fp){const k=t.dataset.fp,f=fxOf(ed.id),u=(f.ps.find(x=>x[0]===k)||[])[5]||'';ed.p[k]=+t.value;const v=$(`#fxCard [data-fv="${k}"]`);if(v)v.textContent=t.value+u.trim();if(ed.id==='levels')drawHist();fxPreview()}
+ else if('fxChk' in t.dataset){ed.p[fxOf(ed.id).chk[0]]=t.checked;fxPreview()}
+});
+
+/* ---------- effets de calque (non destructifs) ---------- */
+const FXD={sh:{on:false,dist:12,ang:45,blur:20,op:60,color:'#000000'},st:{on:false,w:8,color:'#ffffff'},gl:{on:false,size:30,op:80,color:'#ffd23f'},bv:{on:false,depth:10,soft:6,op:70}};
+const fxOn=el=>!!el.fx&&!!(el.fx.sh?.on||el.fx.st?.on||el.fx.gl?.on||el.fx.bv?.on);
+const fxCache=new WeakMap();
+function fxSil(src,color){const c=mkC(),g=c.getContext('2d');g.drawImage(src,0,0);g.globalCompositeOperation='source-in';g.fillStyle=color;g.fillRect(0,0,c.width,c.height);return c}
+/* flou des effets : filtre du navigateur s'il existe (rapide), sinon calcul maison (Safari) */
+const CANF=(()=>{try{const g=mkC(2,2).getContext('2d');g.filter='blur(1px)';return g.filter==='blur(1px)'}catch(e){return false}})();
+function fxBlur(c,r){if(r<.5)return c;if(CANF){const o=mkC(c.width,c.height),og=o.getContext('2d');og.filter=`blur(${r}px)`;og.drawImage(c,0,0);return o}const g=c.getContext('2d'),im=g.getImageData(0,0,c.width,c.height);blurData(im.data,c.width,c.height,r/2);g.putImageData(im,0,0);return c}
+function fxLayers(el,src){
+ /* les polices chargées comptent : un texte redessiné après le chargement d'une police refait ses effets */
+ let nf=0;for(const f of document.fonts)if(f.status==='loaded')nf++;
+ const sig=JSON.stringify(el)+S.W+'x'+S.H+'f'+nf,hit=fxCache.get(el);if(hit&&hit.sig===sig)return hit;
+ const fx=el.fx,u=Math.min(S.W,S.H)/1000;let under=null,over=null;
+ if(fx.gl?.on||fx.sh?.on||fx.st?.on){under=mkC();const g=under.getContext('2d');
+  if(fx.gl?.on){const t=fxBlur(fxSil(src,fx.gl.color),fx.gl.size*u);g.globalAlpha=fx.gl.op/100;g.drawImage(t,0,0);g.drawImage(t,0,0);g.globalAlpha=1}
+  if(fx.sh?.on){const a=fx.sh.ang*Math.PI/180,d=fx.sh.dist*u,t=fxBlur(fxSil(src,fx.sh.color),fx.sh.blur*u);g.globalAlpha=fx.sh.op/100;g.drawImage(t,Math.cos(a)*d,Math.sin(a)*d);g.globalAlpha=1}
+  if(fx.st?.on&&fx.st.w>0){const w=fx.st.w*u,s=fxSil(src,fx.st.color),n=Math.max(16,Math.min(48,Math.round(w*1.5)));
+   for(const k of w>4?[1,.5]:[1])for(let i=0;i<n;i++){const a=i/n*Math.PI*2;g.drawImage(s,Math.cos(a)*w*k,Math.sin(a)*w*k)}}
+ }
+ if(fx.bv?.on){over=mkC();const g=over.getContext('2d'),d=Math.max(1,fx.bv.depth*u),A=fxSil(src,'#000');
+  const edge=(dx,dy,color)=>{const c=mkC(),cg=c.getContext('2d');cg.drawImage(A,0,0);cg.globalCompositeOperation='destination-out';cg.drawImage(A,dx,dy);
+   cg.globalCompositeOperation='source-in';cg.fillStyle=color;cg.fillRect(0,0,c.width,c.height);const b=fxBlur(c,fx.bv.soft*u),bg=b.getContext('2d');bg.globalCompositeOperation='destination-in';bg.drawImage(A,0,0);return b};
+  g.globalAlpha=fx.bv.op/100;g.drawImage(edge(d,d,'#ffffff'),0,0);g.drawImage(edge(-d,-d,'#000000'),0,0);
+ }
+ const r={sig,under,over};fxCache.set(el,r);return r;
+}
+function fxCard(el){
+ const fx=el.fx||{},row=(k,l)=>`<label class="ochk fxrow"><input type="checkbox" data-lfx="${k}.on"${fx[k]?.on?' checked':''}>${l}</label>`;
+ const v=(k,p)=>(fx[k]&&fx[k][p]!=null?fx[k][p]:FXD[k][p]);
+ const s=(k,p,l,mn,mx,u='')=>`<label class="fxs"><span>${l}</span><input type="range" data-lfx="${k}.${p}" min="${mn}" max="${mx}" value="${v(k,p)}"><b data-lfv="${k}.${p}">${v(k,p)}${u}</b></label>`;
+ const c=(k,l)=>`<label class="fxs"><span>${l}</span><input type="color" data-lfx="${k}.color" value="${v(k,'color')}"><b></b></label>`;
+ let h=`<section class="card" id="lfxCard"><div class="ch"><h2>Effets</h2><span class="chip">modifiables</span></div>`;
+ h+=row('sh','Ombre portée')+(fx.sh?.on?s('sh','dist','Distance',0,100)+s('sh','ang','Angle',0,360,'°')+s('sh','blur','Flou',0,100)+s('sh','op','Opacité',0,100,' %')+c('sh','Couleur'):'');
+ h+=row('st','Contour')+(fx.st?.on?s('st','w','Épaisseur',1,60)+c('st','Couleur'):'');
+ h+=row('gl','Lueur')+(fx.gl?.on?s('gl','size','Taille',1,100)+s('gl','op','Opacité',0,100,' %')+c('gl','Couleur'):'');
+ h+=row('bv','Biseau (relief)')+(fx.bv?.on?s('bv','depth','Profondeur',1,60)+s('bv','soft','Douceur',0,40)+s('bv','op','Opacité',0,100,' %'):'');
+ return h+'</section>';
+}
+const P3=$('#props');
+P3.addEventListener('input',e=>{const t=e.target,k=t.dataset.lfx;if(!k)return;const el=getSel();if(!el)return;
+ const [a,p]=k.split('.');el.fx=el.fx||{};el.fx[a]=Object.assign({},FXD[a],el.fx[a]);
+ el.fx[a][p]=t.type==='checkbox'?t.checked:t.type==='color'?t.value:+t.value;el.dirty=true;
+ const b=P3.querySelector(`[data-lfv="${k}"]`);if(b)b.textContent=t.value+(p==='ang'?'°':p==='op'?' %':'');
+ render();if(t.type==='checkbox'){commit();buildProps()}});
+P3.addEventListener('change',e=>{if(e.target.dataset.lfx&&e.target.type!=='checkbox')commit()});
+fxMenu();
+$('#fxCard').addEventListener('pointerenter',fxLabel);$('#fxCard').addEventListener('focusin',fxLabel);
+document.querySelectorAll('[data-p="image"],[data-mt="image"]').forEach(b=>b.addEventListener('click',()=>setTimeout(fxLabel,0)));
 
 async function boot(){
  const fl=document.fonts?Promise.all(['Anton','Inter','Space Grotesk'].map(f=>document.fonts.load(`700 40px "${f}"`))).catch(()=>{}):Promise.resolve();
