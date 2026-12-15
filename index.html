@@ -667,6 +667,41 @@ a{color:var(--sel)}
 @media (pointer:coarse){.hit .rh{width:26px;height:26px;margin-left:-13px;top:-42px}.hit .rh::after{height:14px}}
 .trb{display:flex;gap:6px;margin-top:8px}.trb .btn{flex:1;min-width:0;padding:0 6px;justify-content:center;gap:4px}.trb .btn.on{background:var(--ink);color:var(--solid);border-color:var(--ink)}
 .trl{display:block;margin-top:12px}
+/* ---------- écran d'ouverture et animations de chargement ---------- */
+#splash{position:fixed;inset:0;z-index:9999;display:grid;place-content:center;justify-items:center;gap:20px;background:radial-gradient(120% 80% at 50% 0%,#2b1409 0%,#0d0b12 62%);color:#fff;transition:opacity 450ms cubic-bezier(.23,1,.32,1),filter 450ms ease,transform 450ms cubic-bezier(.23,1,.32,1)}
+#splash.out{opacity:0;filter:blur(6px);transform:scale(1.03);pointer-events:none}
+@media (prefers-color-scheme:light){#splash{background:radial-gradient(120% 80% at 50% 0%,#ffe3d1 0%,#fbf7f4 62%);color:#1a1420}#splash .sp-msg{color:rgba(26,20,32,.6)}#splash .sp-bar{background:rgba(26,20,32,.1)}}
+.sp-poster{position:relative;width:132px;height:165px;border-radius:14px;overflow:hidden;box-shadow:0 30px 60px rgba(0,0,0,.45);animation:spIn 700ms cubic-bezier(.23,1,.32,1) both}
+.sp-poster i{position:absolute;display:block}
+.sp-bg{inset:0;background:linear-gradient(160deg,#ff6a2b,#ff2e7e 58%,#6b2bff)}
+.sp-ph{right:12px;top:14px;width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.92);animation:spPop 600ms 320ms cubic-bezier(.34,1.56,.64,1) both}
+.sp-t1,.sp-t2,.sp-t3{left:12px;border-radius:4px;background:#fff;transform-origin:left center;animation:spBar 550ms cubic-bezier(.23,1,.32,1) both}
+.sp-t1{top:84px;width:92px;height:17px;animation-delay:480ms}.sp-t2{top:108px;width:66px;height:11px;opacity:.85;animation-delay:600ms}.sp-t3{top:126px;width:78px;height:6px;opacity:.6;animation-delay:700ms}
+.sp-cta{left:12px;bottom:10px;width:56px;height:14px;border-radius:99px;background:#14213d;animation:spPop 500ms 820ms cubic-bezier(.34,1.56,.64,1) both}
+.sp-scan{inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.5) 50%,transparent 65%);transform:translateX(-120%);animation:spScan 1600ms 1000ms cubic-bezier(.65,0,.35,1) infinite}
+.sp-name{display:flex;align-items:center;gap:10px;font:700 17px/1 system-ui,sans-serif;letter-spacing:-.01em;animation:spUp 600ms 150ms cubic-bezier(.23,1,.32,1) both}
+.sp-logo{animation:spTwinkle 2400ms ease-in-out infinite}
+.sp-bar{width:168px;height:3px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
+.sp-bar i{display:block;width:42%;height:100%;border-radius:99px;background:linear-gradient(90deg,#ff6a2b,#ffd23f);animation:spLoad 1100ms cubic-bezier(.65,0,.35,1) infinite}
+.sp-msg{margin:-6px 0 0;font:500 13px system-ui,sans-serif;color:rgba(255,255,255,.6)}
+@keyframes spIn{from{opacity:0;transform:translateY(22px) scale(.92) rotate(-3deg)}}
+@keyframes spPop{from{opacity:0;transform:scale(.55)}}
+@keyframes spBar{from{transform:scaleX(0)}}
+@keyframes spUp{from{opacity:0;transform:translateY(8px)}}
+@keyframes spScan{to{transform:translateX(120%)}}
+@keyframes spTwinkle{0%,100%{transform:rotate(0) scale(1)}50%{transform:rotate(45deg) scale(.82)}}
+@keyframes spLoad{from{transform:translateX(-110%)}to{transform:translateX(250%)}}
+body.thinking .sb{animation:thinkGlow 1800ms ease-in-out infinite}
+body.thinking .sb::after{content:"";position:absolute;inset:0;border-radius:4px;pointer-events:none;z-index:3;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.32) 50%,transparent 70%);background-size:260% 100%;animation:thinkSweep 1600ms cubic-bezier(.65,0,.35,1) infinite;mix-blend-mode:overlay}
+@keyframes thinkSweep{from{background-position:130% 0}to{background-position:-130% 0}}
+@keyframes thinkGlow{0%,100%{box-shadow:0 2px 6px rgba(10,8,30,.12),0 24px 50px rgba(10,8,30,.22),0 0 0 0 rgba(255,106,43,0)}50%{box-shadow:0 2px 6px rgba(10,8,30,.12),0 24px 50px rgba(10,8,30,.22),0 0 0 3px rgba(255,106,43,.45),0 0 40px rgba(255,106,43,.35)}}
+.iaprog .bar{position:relative;overflow:hidden}.iaprog .bar::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.4),transparent);transform:translateX(-100%);animation:spLoad 1200ms cubic-bezier(.65,0,.35,1) infinite}
+@media (prefers-reduced-motion:reduce){.sp-scan,.sp-logo,.sp-bar i,.iaprog .bar::after,body.thinking .sb::after{animation:none!important}.sp-bar i{width:100%;opacity:.6}body.thinking .sb{animation:none!important;box-shadow:0 0 0 3px rgba(255,106,43,.45)}#splash *{animation-delay:0ms!important}}
+.colgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:8px;margin-bottom:12px}
+.collay{display:grid;justify-items:center;gap:2px;padding:8px 4px;border-radius:12px;border:1.5px solid var(--edge);background:var(--field);color:var(--mute);cursor:pointer;font:600 11px/1 inherit;transition:transform 160ms cubic-bezier(.23,1,.32,1),border-color 150ms ease}
+.collay:active{transform:scale(.96)}.collay.on{border-color:var(--sel);color:var(--ink)}
+.dl.col{display:grid;gap:6px}.dl.col textarea{width:100%;border-radius:12px;border:1px solid var(--edge);background:var(--field);color:var(--ink);padding:10px;font:inherit;font-size:14px;resize:vertical}
+.pxdlg .exopt{flex-wrap:wrap}.pxdlg .exopt .btn{flex:1 1 auto}
 .exl[hidden]{display:none}#fileCard label.btn{color:var(--ink);cursor:pointer}
 .exl{display:grid;grid-template-columns:72px 1fr;align-items:center;gap:10px;margin:8px 0}
 .exopt{display:flex;gap:6px}.exopt .btn{flex:1;padding:0 8px;min-width:0}.exopt .btn.on{background:var(--ink);color:var(--solid);border-color:var(--ink)}
@@ -704,6 +739,13 @@ kbd{font:600 12px/1 ui-monospace,monospace;background:var(--field);border:1px so
 </style>
 </head>
 <body>
+<div id="splash" role="status" aria-live="polite" aria-label="Chargement de l'atelier">
+ <div class="sp-poster" aria-hidden="true"><i class="sp-bg"></i><i class="sp-ph"></i><i class="sp-t1"></i><i class="sp-t2"></i><i class="sp-t3"></i><i class="sp-cta"></i><i class="sp-scan"></i></div>
+ <div class="sp-name"><svg class="sp-logo" width="22" height="22" viewBox="0 0 24 24" fill="#ff8a3d" aria-hidden="true"><path d="M12 2l2.2 6.6L21 11l-6.8 2.4L12 20l-2.2-6.6L3 11l6.8-2.4z"/></svg><b>Atelier d'affiche IA</b></div>
+ <div class="sp-bar" aria-hidden="true"><i></i></div>
+ <p class="sp-msg">Préparation de votre atelier…</p>
+</div>
+<script>setTimeout(function(){var s=document.getElementById('splash');if(s)s.remove()},15000)</script>
 <header class="top">
  <div class="brand"><div class="logo" data-i="spark"></div><div><h1>Atelier d'affiche IA</h1><p><span id="sampleTag">Affiche d'exemple chargée : importez la vôtre</span><span id="saved" hidden>✓ Enregistré</span></p></div></div>
  <span class="chip net" id="net" hidden>Hors ligne</span>
@@ -837,6 +879,18 @@ kbd{font:600 12px/1 ui-monospace,monospace;background:var(--field);border:1px so
    <div class="status" id="iaStatus" role="status"></div>
    <p class="note">Détourer, effacer, agrandir et améliorer se font dans votre navigateur : le modèle se télécharge une fois (8 à 44 Mo), puis marche hors ligne. Détourer agit sur l'image ou le calque choisi, sinon sur la photo de fond.</p>
   </section>
+<section class="card" id="studio">
+   <div class="ch"><h2>Studio créatif</h2><span class="chip">gratuit</span></div>
+   <div class="tiles">
+    <button class="tile" data-st="collage" data-i="collage">Collage</button>
+    <button class="tile" data-st="video" data-i="video">Vidéo</button>
+    <button class="tile" data-st="audio" data-i="audio">Audio</button>
+    <button class="tile" data-st="face" data-i="face">Échange de visage</button>
+   </div>
+   <div class="iaprog" id="stProg" hidden><div class="bar"><i></i></div><span></span></div>
+   <div class="status" id="stStatus" role="status"></div>
+   <p class="note">Collage de photos, vidéo animée de l'affiche (MP4 avec musique), voix off française et musique libre, échange de visage. Tout se calcule dans votre navigateur.</p>
+</section>
 <section class="card">
    <div class="ch"><h2>Analyse de l'image</h2></div>
    <button class="ai" id="analyze" data-i="spark">Analyser avec l'IA</button>
@@ -927,6 +981,10 @@ kbd{font:600 12px/1 ui-monospace,monospace;background:var(--field);border:1px so
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const IC={
+ collage:'<rect x="3" y="3" width="8" height="18" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/>',
+ video:'<rect x="2.5" y="5" width="14" height="14" rx="3"/><path d="M16.5 10.5l5-3v9l-5-3"/>',
+ audio:'<path d="M3 10v4M7 7v10M11 4v16M15 8v8M19 11v2"/>',
+ face:'<circle cx="9" cy="10" r="5.5"/><path d="M7.3 9h.01M10.7 9h.01M7.5 12a2.2 2.2 0 0 0 3 0"/><path d="M15 6.5a5.5 5.5 0 0 1 0 9M18 4l2-2M20 7h2"/>',
  retouch:'<path d="M4 20l7-7"/><path d="M14 4l1.2 2.8L18 8l-2.8 1.2L14 12l-1.2-2.8L10 8l2.8-1.2z"/><path d="M19 14l.6 1.4L21 16l-1.4.6L19 18l-.6-1.4L17 16l1.4-.6z"/>',
  'rt-clone':'<path d="M9.5 3h5l-.8 6h-3.4z"/><path d="M5 12.5h14V16H5z"/><path d="M7 20h10"/><path d="M10.5 9v3.5M13.5 9v3.5"/>',
  'rt-heal':'<rect x="2.5" y="8" width="19" height="8" rx="4" transform="rotate(-45 12 12)"/><path d="M10.6 12h.01M13.4 12h.01M12 10.6h.01M12 13.4h.01"/>',
@@ -2092,7 +2150,7 @@ $('#undo').onclick=undo;$('#redo').onclick=redo;
 async function saveFiles(files){
  if(downloads){for(const f of files)await downloads.save({filename:f.name,data:f.blob});return 'ok'}
  if(hosted)throw {code:'http',message:'Export indisponible dans cette vue.'};
- const fl=files.map(f=>new File([f.blob],f.name,{type:'image/png'}));
+ const fl=files.map(f=>new File([f.blob],f.name,{type:f.blob.type||'image/png'}));
  if(mobileDev&&navigator.canShare&&navigator.canShare({files:fl})){try{await navigator.share({files:fl});return 'share'}catch(e){if(e.name==='AbortError')return 'abort'}}
  for(const f of files){const a=document.createElement('a'),u=URL.createObjectURL(f.blob);a.href=u;a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);await new Promise(r=>setTimeout(r,400))}
  return 'ok';
@@ -3658,6 +3716,263 @@ Object.assign(IC,{
  'al-b':'<path d="M3 20h18"/><rect x="6" y="5" width="4" height="12" rx="1"/><rect x="14" y="10" width="4" height="7" rx="1"/>'
 });
 
+/* =====================================================================
+   LOT 7 : ANIMATIONS DE CHARGEMENT + STUDIO CRÉATIF
+   Collage, vidéo animée de l'affiche, audio (voix off + musique),
+   échange de visage. Tout est gratuit : calcul dans le navigateur.
+   ===================================================================== */
+/* ---------- écran d'ouverture : disparaît quand l'atelier est prêt ---------- */
+function splashOut(){
+ const s=document.getElementById('splash');if(!s||s.dataset.out)return;s.dataset.out=1;
+ setTimeout(()=>{s.classList.add('out');setTimeout(()=>s.remove(),520)},Math.max(0,1150-performance.now()));
+}
+setTimeout(splashOut,9000);
+/* ---------- l'IA travaille : balayage lumineux sur l'affiche ---------- */
+const thinkSync=()=>document.body.classList.toggle('thinking',!!document.querySelector('.busy'));
+new MutationObserver(thinkSync).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']});
+
+const stSt=(m,k)=>status('#stStatus',m,k);
+const stProg=(pct,msg)=>{const b=$('#stProg');if(!b)return;b.hidden=pct==null;if(pct==null)return;b.querySelector('i').style.width=Math.max(2,Math.min(100,pct))+'%';b.querySelector('span').textContent=msg||''};
+let stBusy=false;
+async function stRun(btn,label,fn){
+ if(stBusy)return;stBusy=true;btn?.classList.add('busy');stSt(label+'…');stProg(3,label+'…');
+ await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,30)));
+ try{const m=await fn();stSt(m||'Terminé.','ok')}catch(e){console.warn(e);stSt(e?.user||iaErr(e),'err')}
+ finally{stBusy=false;btn?.classList.remove('busy');stProg(null)}
+}
+const pickFiles=(multi,accept='image/*')=>new Promise(r=>{const i=document.createElement('input');i.type='file';i.accept=accept;i.multiple=multi;i.onchange=()=>r([...i.files]);i.click()});
+const ease3=p=>1-Math.pow(1-Math.min(1,Math.max(0,p)),3);
+
+/* =================== COLLAGE =================== */
+const g3=k=>{const a=[];for(let r=0;r<k;r++)for(let c=0;c<k;c++)a.push([c*100/k,r*100/k,100/k,100/k]);return a};
+const LAYOUTS={
+ '2h':[[0,0,50,100],[50,0,50,100]],'2v':[[0,0,100,50],[0,50,100,50]],
+ '3a':[[0,0,60,100],[60,0,40,50],[60,50,40,50]],'3v':[[0,0,100,100/3],[0,100/3,100,100/3],[0,200/3,100,100/3]],
+ '4g':g3(2),'4b':[[0,0,100,60],[0,60,100/3,40],[100/3,60,100/3,40],[200/3,60,100/3,40]],
+ '5m':[[0,0,50,60],[50,0,50,40],[50,40,50,60],[0,60,25,40],[25,60,25,40]],
+ '6g':[[0,0,50,100/3],[50,0,50,100/3],[0,100/3,50,100/3],[50,100/3,50,100/3],[0,200/3,50,100/3],[50,200/3,50,100/3]],'9g':g3(3)
+};
+const layoutSvg=cells=>`<svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">${cells.map(([x,y,w,h])=>`<rect x="${x*.4+1}" y="${y*.4+1}" width="${Math.max(1,w*.4-2)}" height="${Math.max(1,h*.4-2)}" rx="2" fill="currentColor" opacity=".75"/>`).join('')}</svg>`;
+let colFiles=[];
+function openCollage(){
+ colFiles=[];
+ openDlg('Créateur de collages',`
+  <div class="colgrid" role="radiogroup" aria-label="Disposition">${Object.entries(LAYOUTS).map(([k,c],i)=>`<button type="button" class="collay${i===4?' on':''}" data-lay="${k}" aria-label="${c.length} photos">${layoutSvg(c)}<span>${c.length}</span></button>`).join('')}</div>
+  <label class="dl"><span>Format</span><select id="c-fmt"><option value="1080x1350">Publication 4:5</option><option value="1080x1080">Carré</option><option value="1080x1920">Story 9:16</option><option value="1920x1080">Paysage 16:9</option></select></label>
+  <label class="dl"><span>Espacement</span><input type="range" id="c-gap" min="0" max="60" value="16"></label>
+  <label class="dl"><span>Arrondi</span><input type="range" id="c-rad" min="0" max="60" value="12"></label>
+  <label class="dl"><span>Fond</span><input type="color" id="c-bg" value="#ffffff"></label>
+  <button type="button" class="btn" id="c-pick" style="width:100%">Choisir les photos</button>
+  <p class="note" id="c-n">Aucune photo : les cases resteront vides, à remplir ensuite (Modifier, « Remplacer l'image »).</p>`,
+  d=>buildCollage(d.querySelector('.collay.on').dataset.lay,d.querySelector('#c-fmt').value,+d.querySelector('#c-gap').value,+d.querySelector('#c-rad').value,d.querySelector('#c-bg').value,colFiles),'Créer le collage',
+  d=>{d.querySelector('.colgrid').onclick=e=>{const b=e.target.closest('.collay');if(!b)return;d.querySelectorAll('.collay').forEach(x=>x.classList.toggle('on',x===b))};
+   d.querySelector('#c-pick').onclick=async()=>{colFiles=(await pickFiles(true)).filter(f=>/^image\//.test(f.type));d.querySelector('#c-n').textContent=colFiles.length?`${colFiles.length} photo${colFiles.length>1?'s':''} choisie${colFiles.length>1?'s':''}, placées dans l'ordre.`:'Aucune photo choisie.'}});
+}
+async function buildCollage(lay,fmt,gap,rad,bg,files){
+ const [W,H]=fmt.split('x').map(Number),cells=LAYOUTS[lay]||LAYOUTS['4g'];
+ const pics=[];for(const f of files.slice(0,cells.length)){try{pics.push(await loadImg(f))}catch(e){}}
+ newDoc(W,H,bg);
+ cells.forEach(([cx,cy,cw,ch],i)=>{
+  const x=cx/100*(W-gap)+gap,y=cy/100*(H-gap)+gap,w=cw/100*(W-gap)-gap,h=ch/100*(H-gap)-gap;
+  const el=normEl({type:'image',role:'photo '+(i+1),x:x/W*100,y:y/H*100,w:w/W*100,h:h/H*100},'user');
+  el.r=+(rad/(2*Math.min(w,h))*100).toFixed(2);
+  if(pics[i]){const id=uid();imgs[id]=pics[i];el.src=id}
+  S.els.push(el);
+ });
+ sel=null;$('#sampleTag').textContent=`Collage ${cells.length} photos`;commit();buildLayers();buildProps();render();
+ stSt(`Collage créé : ${cells.length} cases. Touchez une case pour la déplacer, la redimensionner ou changer sa photo.`,'ok');
+}
+
+/* =================== AUDIO : musique synthétisée + voix off =================== */
+const CHORDS=[[220,261.63,329.63],[174.61,220,261.63],[261.63,329.63,392],[196,246.94,293.66]],ROOTS=[110,87.31,130.81,98];
+const MUS={afro:{bpm:104,label:'Afro'},chill:{bpm:84,label:'Chill'},energie:{bpm:124,label:'Énergie'}};
+let noiseBuf=null;
+function noise(ctx){if(noiseBuf&&noiseBuf.sampleRate===ctx.sampleRate)return noiseBuf;const b=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate),d=b.getChannelData(0),r=rnd(7);for(let i=0;i<d.length;i++)d[i]=r()*2-1;return noiseBuf=b}
+async function makeMusic(style,dur){
+ const sr=44100,ctx=new OfflineAudioContext(2,Math.ceil(sr*dur),sr),M=MUS[style]||MUS.afro,beat=60/M.bpm;
+ const comp=ctx.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=4;const master=ctx.createGain();master.connect(comp);comp.connect(ctx.destination);
+ master.gain.setValueAtTime(0,0);master.gain.linearRampToValueAtTime(.9,.25);master.gain.setValueAtTime(.9,Math.max(.3,dur-1.2));master.gain.linearRampToValueAtTime(0,dur);
+ const env=(node,t,a,peak,dec)=>{const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(.0008,t+a+dec);node.connect(g);g.connect(master);return g};
+ const kick=t=>{const o=ctx.createOscillator();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(42,t+.13);env(o,t,.004,1,.32);o.start(t);o.stop(t+.4)};
+ const nz=(t,type,f,peak,dec)=>{const s=ctx.createBufferSource();s.buffer=noise(ctx);const fl=ctx.createBiquadFilter();fl.type=type;fl.frequency.value=f;s.connect(fl);env(fl,t,.002,peak,dec);s.start(t,Math.random()*.5);s.stop(t+dec+.05)};
+ const tone=(t,f,type,peak,a,dec)=>{const o=ctx.createOscillator();o.type=type;o.frequency.value=f;env(o,t,a,peak,dec);o.start(t);o.stop(t+a+dec+.05)};
+ const pad=(t,f,len)=>{const o=ctx.createOscillator();o.type='sawtooth';o.frequency.value=f;const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=900;o.connect(lp);const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.05,t+len*.3);g.gain.linearRampToValueAtTime(0,t+len);lp.connect(g);g.connect(master);o.start(t);o.stop(t+len+.05)};
+ const bars=Math.ceil(dur/(beat*4));
+ for(let b=0;b<bars;b++){const t0=b*beat*4,ch=CHORDS[b%4],ro=ROOTS[b%4];
+  for(let s=0;s<16;s++){const t=t0+s*beat/4;if(t>=dur)break;
+   if(style==='energie'){if(s%4===0)kick(t);if(s%8===4)nz(t,'bandpass',1500,.55,.16);if(s%2===1)nz(t,'highpass',8000,.16,.04);if(s%4===2)tone(t,ro,'sawtooth',.16,.005,.18)}
+   else if(style==='chill'){if(s===0||s===10)kick(t);if(s===4||s===12)nz(t,'bandpass',2500,.18,.08);if(s%4===2)nz(t,'highpass',9000,.07,.05);if(s===0||s===8)tone(t,ro,'sine',.32,.02,.9)}
+   else{if(s===0||s===7||s===10)kick(t);if(s===4||s===12)nz(t,'bandpass',1900,.32,.12);nz(t,'highpass',7500,s%2?.06:.12,.035);if([0,3,6,10,12].includes(s))tone(t,ro*(s===6?1.5:1),'sine',.42,.008,.28)}
+   if(style!=='chill'&&[0,3,6,8,11,14].includes(s))ch.forEach(f=>tone(t,f*2,'triangle',.05,.004,.35));
+  }
+  if(style==='chill')ch.forEach(f=>pad(t0,f,beat*4));
+ }
+ return ctx.startRendering();
+}
+let ttsP=null;
+function ttsModel(){if(!ttsP)ttsP=tjs().then(m=>m.pipeline('text-to-speech','Xenova/mms-tts-fra',{dtype:'q8',device:'wasm',progress_callback:d=>{if(d.status==='progress'&&d.total)stProg(d.loaded/d.total*90,`Modèle de voix : ${(d.loaded/1e6).toFixed(0)} / ${(d.total/1e6).toFixed(0)} Mo (une seule fois)`)}})).catch(e=>{ttsP=null;throw e});return ttsP}
+async function makeVoice(text){
+ if(hosted)throw {user:'Sur claude.ai, le modèle de voix ne peut pas se télécharger. Utilisez la version en ligne (lien d\'installation).'};
+ const tts=await ttsModel();stProg(92,'La voix lit votre texte…');
+ const parts=String(text).replace(/\s+/g,' ').split(/(?<=[.!?…])\s+/).filter(s=>s.trim()).slice(0,12),out=[];let sr=16000;
+ for(const p of parts){const r=await tts(p.slice(0,300));sr=r.sampling_rate;out.push(r.audio,new Float32Array(Math.round(sr*.25)))}
+ const n=out.reduce((a,b)=>a+b.length,0),ac=new OfflineAudioContext(1,Math.max(1,n),sr),buf=ac.createBuffer(1,Math.max(1,n),sr),d=buf.getChannelData(0);let o=0;for(const a of out){d.set(a,o);o+=a.length}
+ return buf;
+}
+async function mixAudio(voice,music){
+ const sr=44100,dur=Math.max(music?music.duration:0,voice?voice.duration+1.4:0),ctx=new OfflineAudioContext(2,Math.ceil(sr*dur),sr);
+ if(music){const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=music;g.gain.value=voice?.3:1;s.connect(g);g.connect(ctx.destination);s.start(0)}
+ if(voice){const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=voice;g.gain.value=1.6;s.connect(g);g.connect(ctx.destination);s.start(.6)}
+ return ctx.startRendering();
+}
+function wavBlob(buf){
+ const ch=buf.numberOfChannels,n=buf.length,sr=buf.sampleRate,dv=new DataView(new ArrayBuffer(44+n*ch*2)),ws=(o,s)=>[...s].forEach((c,i)=>dv.setUint8(o+i,c.charCodeAt(0)));
+ ws(0,'RIFF');dv.setUint32(4,36+n*ch*2,true);ws(8,'WAVEfmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,ch,true);dv.setUint32(24,sr,true);dv.setUint32(28,sr*ch*2,true);dv.setUint16(32,ch*2,true);dv.setUint16(34,16,true);ws(36,'data');dv.setUint32(40,n*ch*2,true);
+ const cs=[...Array(ch)].map((_,c)=>buf.getChannelData(c));let o=44;for(let i=0;i<n;i++)for(let c=0;c<ch;c++){const v=Math.max(-1,Math.min(1,cs[c][i]));dv.setInt16(o,v<0?v*32768:v*32767,true);o+=2}
+ return new Blob([dv],{type:'audio/wav'});
+}
+let studioAudio=null;
+const posterText=()=>S.els.filter(e=>e.visible&&e.text&&e.type!=='raster').sort((a,b)=>a.y-b.y).map(e=>e.text.replace(/\n/g,' ').trim()).filter(Boolean).join('. ').slice(0,600);
+const segH=(id,opts,def)=>`<div class="exopt" id="${id}">${opts.map(([v,l])=>`<button type="button" class="btn${v===def?' on':''}" data-v="${v}">${l}</button>`).join('')}</div>`;
+const segV=(d,id)=>d.querySelector(`#${id} .on`)?.dataset.v;
+const segInit=d=>d.querySelectorAll('.exopt').forEach(g=>g.onclick=e=>{const b=e.target.closest('[data-v]');if(b)g.querySelectorAll('[data-v]').forEach(x=>x.classList.toggle('on',x===b))});
+function openAudio(btn){
+ openDlg('Générateur audio',`
+  <label class="dl col"><span>Voix off (français)</span><textarea id="a-txt" rows="4" placeholder="Laissez vide pour une musique seule">${esc(posterText())}</textarea></label>
+  <span class="pl">Musique</span>${segH('a-mus',[['afro','Afro'],['chill','Chill'],['energie','Énergie'],['none','Aucune']],'afro')}
+  <span class="pl" style="display:block;margin-top:10px">Durée de la musique seule</span>${segH('a-dur',[['8','8 s'],['15','15 s'],['30','30 s']],'15')}
+  <p class="note">La voix est calculée dans votre navigateur (modèle de 30 Mo téléchargé une fois). La musique est composée sur place : libre d'usage.</p>`,
+  d=>{const txt=d.querySelector('#a-txt').value.trim(),mus=segV(d,'a-mus'),dur=+segV(d,'a-dur');stRun(btn,'Création de l\'audio',async()=>{
+   if(!txt&&mus==='none')throw {user:'Écrivez un texte ou choisissez une musique.'};
+   const voice=txt?await makeVoice(txt):null;stProg(95,'Composition de la musique…');
+   const music=mus==='none'?null:await makeMusic(mus,voice?Math.min(60,voice.duration+2.2):dur);
+   studioAudio=await mixAudio(voice,music);showAudio(studioAudio);
+   return `Audio prêt : ${studioAudio.duration.toFixed(1)} s. Il sera proposé comme son de la vidéo.`})},'Créer l\'audio',segInit);
+}
+function showAudio(buf){
+ const blob=wavBlob(buf),u=URL.createObjectURL(blob);
+ openDlg('Votre audio',`<audio controls src="${u}" style="width:100%"></audio><p class="note">${buf.duration.toFixed(1)} s · WAV. Gardé pour la prochaine vidéo.</p>`,
+  ()=>saveFiles([{blob,name:`${fileSlug()}-audio.wav`}]).catch(e=>stSt(errMsg(e),'err')),'Télécharger');
+}
+
+/* =================== VIDÉO : l'affiche animée =================== */
+function vidMime(){for(const m of ['video/mp4;codecs="avc1.42E01E,mp4a.40.2"','video/mp4','video/webm;codecs="vp9,opus"','video/webm'])if(window.MediaRecorder&&MediaRecorder.isTypeSupported(m))return m;return ''}
+async function makeVideo({anim,dur,audio}){
+ const mime=vidMime();if(!mime)throw {user:'Ce navigateur ne sait pas enregistrer de vidéo. Essayez Chrome, Edge ou Brave.'};
+ const sc=Math.min(1,1080/S.W),W=Math.round(S.W*sc/2)*2,H=Math.round(S.H*sc/2)*2;
+ const zoom=anim!=='in',move=anim!=='zoom',saved=S,clone=JSON.parse(snap());
+ const anims=move?clone.els.filter(e=>e.visible&&e.type!=='raster'&&(e.origin!=='ai'||e.dirty)):[];
+ const ids=new Set(anims.map(e=>e.id));
+ /* fond : tout sauf les éléments animés ; puis chaque élément animé sur son propre calque */
+ const bg=mkC(saved.W,saved.H);let layers;
+ try{S=JSON.parse(snap());S.els.forEach(e=>{if(ids.has(e.id))e.visible=false});paint(bg.getContext('2d'));
+  S=JSON.parse(snap());layers=anims.map(a=>{const el=S.els.find(e=>e.id===a.id),c=mkC(saved.W,saved.H),g=c.getContext('2d');if(hasFx(el))fxDraw(g,el);else drawBody(g,el);return {c,btn:el.type==='button'||el.role==='cta',cy:(el.y+el.h/2)/100*saved.H,cx:(el.x+el.w/2)/100*saved.W}})}
+ finally{S=saved}
+ const cv=mkC(W,H),g=cv.getContext('2d'),stream=cv.captureStream(30);let actx=null;
+ if(audio){actx=new AudioContext();const dest=actx.createMediaStreamDestination(),src=actx.createBufferSource();src.buffer=audio;src.connect(dest);await actx.resume().catch(()=>{});src.start(actx.currentTime+.05);dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t))}
+ const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:6e6}),chunks=[];rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+ const draw=t=>{
+  const k=zoom?1+.07*ease3(t/dur):1;g.setTransform(1,0,0,1,0,0);g.fillStyle='#000';g.fillRect(0,0,W,H);
+  g.setTransform(sc*k,0,0,sc*k,W*(1-k)/2,H*(1-k)/2);g.drawImage(bg,0,0);
+  layers.forEach((L,i)=>{const p=ease3((t-.25-i*.2)/.7);if(p<=0)return;g.save();g.globalAlpha=p;g.translate(0,(1-p)*saved.H*.04);
+   if(L.btn&&p>=1){const s=1+.035*Math.max(0,Math.sin((t-1)*Math.PI*2/1.3));g.translate(L.cx,L.cy);g.scale(s,s);g.translate(-L.cx,-L.cy)}
+   g.drawImage(L.c,0,0);g.restore()});
+ };
+ draw(0);const done=new Promise(r=>rec.onstop=r);rec.start(250);const t0=performance.now();
+ await new Promise(res=>{const tick=()=>{const t=(performance.now()-t0)/1000;draw(Math.min(t,dur));stProg(t/dur*100,`Enregistrement de la vidéo : ${Math.min(dur,Math.floor(t))} / ${dur} s`);if(t>=dur)return res();setTimeout(tick,1000/30)};tick()});
+ rec.stop();await done;stream.getTracks().forEach(t=>t.stop());actx?.close();
+ const type=mime.split(';')[0];return {blob:new Blob(chunks,{type}),ext:type.includes('mp4')?'mp4':'webm',W,H};
+}
+function openVideo(btn){
+ openDlg('Générateur de vidéos',`
+  <span class="pl">Animation</span>${segH('v-anim',[['both','Zoom + entrées'],['in','Entrées'],['zoom','Zoom lent']],'both')}
+  <span class="pl" style="display:block;margin-top:10px">Durée</span>${segH('v-dur',[['6','6 s'],['10','10 s'],['15','15 s']],'10')}
+  <span class="pl" style="display:block;margin-top:10px">Son</span>${segH('v-snd',[...(studioAudio?[['studio','Audio du studio']]:[]),['afro','Afro'],['chill','Chill'],['energie','Énergie'],['none','Aucun']],studioAudio?'studio':'afro')}
+  <p class="note">Les textes, boutons et images que vous avez ajoutés ou modifiés entrent un par un ; le bouton d'action pulse. La vidéo s'enregistre en temps réel : gardez l'onglet ouvert.</p>`,
+  d=>{const anim=segV(d,'v-anim'),dur=+segV(d,'v-dur'),snd=segV(d,'v-snd');stRun(btn,'Création de la vidéo',async()=>{
+   const audio=snd==='none'?null:snd==='studio'?studioAudio:await makeMusic(snd,dur);
+   const v=await makeVideo({anim,dur,audio});showVideo(v);return `Vidéo prête : ${v.ext.toUpperCase()}, ${v.W} × ${v.H} px, ${(v.blob.size/1e6).toFixed(1)} Mo.`})},'Créer la vidéo',segInit);
+}
+function showVideo(v){
+ const u=URL.createObjectURL(v.blob);
+ openDlg('Votre vidéo',`<video controls playsinline src="${u}" style="width:100%;max-height:55vh;border-radius:12px;background:#000"></video><p class="note">${v.ext.toUpperCase()} · ${v.W} × ${v.H} px · ${(v.blob.size/1e6).toFixed(1)} Mo${v.ext==='webm'?' · WebM : lu par WhatsApp Web, YouTube et la plupart des navigateurs. Pour Instagram, convertissez-le en MP4.':''}</p>`,
+  ()=>saveFiles([{blob:v.blob,name:`${fileSlug()}-video.${v.ext}`}]).catch(e=>stSt(errMsg(e),'err')),'Télécharger');
+}
+
+/* =================== ÉCHANGE DE VISAGE =================== */
+const MP={lib:'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0/vision_bundle.mjs',wasm:'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0/wasm',model:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task'};
+const OVAL=[10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109];
+let faceP=null;
+function faceModel(){if(!faceP)faceP=import(MP.lib).then(async v=>{stProg(30,'Modèle de visage (4 Mo, une seule fois)…');const fs=await v.FilesetResolver.forVisionTasks(MP.wasm);return v.FaceLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:MP.model,delegate:'CPU'},runningMode:'IMAGE',numFaces:5,minFaceDetectionConfidence:.25,minFacePresenceConfidence:.25,minTrackingConfidence:.25})}).catch(e=>{faceP=null;throw e});return faceP}
+async function bigFace(fl,c){
+ /* Plusieurs passes : image entière, puis fenêtres recadrées (un visage petit ou de trois quarts y est mieux vu). */
+ const W=c.width,H=c.height,s0=Math.min(W,H),wins=[[0,0,W,H]];
+ for(const f of [.75,.55])for(const fy of [0,.5,1])for(const fx of [0,.5,1]){const w=Math.round(s0*f);wins.push([Math.round((W-w)*fx),Math.round((H-w)*fy),w,w])}
+ let fs=[];
+ for(const [x,y,w,h] of wins){const k=mkC(512,Math.round(512*h/w));k.getContext('2d').drawImage(c,x,y,w,h,0,0,k.width,k.height);
+  const r=fl.detect(k);fs=(r.faceLandmarks||[]).map(l=>l.slice(0,468).map(p=>[x+p.x*w,y+p.y*h]));if(fs.length)break;
+  await new Promise(z=>setTimeout(z,0))}
+ if(!fs.length)return null;const size=f=>{let a=1e9,b=-1e9;for(const p of f){a=Math.min(a,p[0]);b=Math.max(b,p[0])}return b-a};
+ return fs.sort((a,b)=>size(b)-size(a))[0];
+}
+function delaunay(P){
+ const big=1e5,pts=[...P,[-big,-big],[big*2,-big],[-big,big*2]],n=P.length;let T=[[n,n+1,n+2]];
+ const cc=t=>{const [a,b,c]=t.map(i=>pts[i]),d=2*(a[0]*(b[1]-c[1])+b[0]*(c[1]-a[1])+c[0]*(a[1]-b[1]));if(Math.abs(d)<1e-9)return [0,0,Infinity];
+  const ux=((a[0]**2+a[1]**2)*(b[1]-c[1])+(b[0]**2+b[1]**2)*(c[1]-a[1])+(c[0]**2+c[1]**2)*(a[1]-b[1]))/d,uy=((a[0]**2+a[1]**2)*(c[0]-b[0])+(b[0]**2+b[1]**2)*(a[0]-c[0])+(c[0]**2+c[1]**2)*(b[0]-a[0]))/d;return [ux,uy,(a[0]-ux)**2+(a[1]-uy)**2]};
+ let C=T.map(cc);
+ for(let i=0;i<n;i++){const [x,y]=pts[i],bad=[],keep=[],keepC=[];T.forEach((t,j)=>{const c=C[j];((x-c[0])**2+(y-c[1])**2<c[2]?bad:keep).push(t);if((x-c[0])**2+(y-c[1])**2>=c[2])keepC.push(c)});
+  const ed=new Map();for(const t of bad)for(const [a,b] of [[t[0],t[1]],[t[1],t[2]],[t[2],t[0]]]){const k=a<b?a+'_'+b:b+'_'+a;ed.set(k,ed.has(k)?null:[a,b])}
+  T=keep;C=keepC;for(const e of ed.values())if(e){const t=[e[0],e[1],i];T.push(t);C.push(cc(t))}}
+ return T.filter(t=>t.every(i=>i<n));
+}
+function warpTri(g,img,s,d){
+ const [[x0,y0],[x1,y1],[x2,y2]]=s,[[u0,v0],[u1,v1],[u2,v2]]=d,den=x0*(y1-y2)+x1*(y2-y0)+x2*(y0-y1);if(Math.abs(den)<1e-6)return;
+ const a=(u0*(y1-y2)+u1*(y2-y0)+u2*(y0-y1))/den,b=(v0*(y1-y2)+v1*(y2-y0)+v2*(y0-y1))/den,c=(u0*(x2-x1)+u1*(x0-x2)+u2*(x1-x0))/den,dd=(v0*(x2-x1)+v1*(x0-x2)+v2*(x1-x0))/den,
+  e=(u0*(x1*y2-x2*y1)+u1*(x2*y0-x0*y2)+u2*(x0*y1-x1*y0))/den,f=(v0*(x1*y2-x2*y1)+v1*(x2*y0-x0*y2)+v2*(x0*y1-x1*y0))/den;
+ const cx=(u0+u1+u2)/3,cy=(v0+v1+v2)/3,gr=(u,v)=>{const l=Math.hypot(u-cx,v-cy)||1;return [u+(u-cx)/l*.8,v+(v-cy)/l*.8]};
+ g.save();g.beginPath();g.moveTo(...gr(u0,v0));g.lineTo(...gr(u1,v1));g.lineTo(...gr(u2,v2));g.closePath();g.clip();g.setTransform(a,b,c,dd,e,f);g.drawImage(img,0,0);g.restore();
+}
+async function faceSwap(srcFile){
+ const target=bgCanvas(),srcImg=await loadImg(srcFile),sc=Math.min(1,1600/Math.max(srcImg.width,srcImg.height)),src=mkC(Math.round(srcImg.width*sc),Math.round(srcImg.height*sc));
+ src.getContext('2d').drawImage(srcImg,0,0,src.width,src.height);
+ const fl=await faceModel();stProg(60,'Recherche des visages…');
+ const ft=await bigFace(fl,target);if(!ft)throw {user:'Aucun visage trouvé sur l\'affiche. Le modèle reconnaît mal les visages de profil, cachés par des lunettes ou très petits.'};
+ const fsrc=await bigFace(fl,src);if(!fsrc)throw {user:'Aucun visage trouvé sur la photo choisie. Prenez une photo de face, bien éclairée.'};
+ stProg(75,'Placement du nouveau visage…');
+ const out=mkC(),og=out.getContext('2d'),tris=delaunay(ft),oval=OVAL.map(i=>ft[i]),cx=oval.reduce((a,p)=>a+p[0],0)/oval.length,cy=oval.reduce((a,p)=>a+p[1],0)/oval.length;
+ const inside=(x,y)=>{let r=false;for(let i=0,j=oval.length-1;i<oval.length;j=i++){const [xi,yi]=oval[i],[xj,yj]=oval[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)r=!r}return r};
+ for(const t of tris){const mx=(ft[t[0]][0]+ft[t[1]][0]+ft[t[2]][0])/3,my=(ft[t[0]][1]+ft[t[1]][1]+ft[t[2]][1])/3;if(inside(mx,my))warpTri(og,src,t.map(i=>fsrc[i]),t.map(i=>ft[i]))}
+ /* masque adouci : ovale resserré puis flouté */
+ const fw=Math.max(...oval.map(p=>p[0]))-Math.min(...oval.map(p=>p[0])),m=mkC(),mg=m.getContext('2d');mg.fillStyle='#fff';mg.beginPath();oval.forEach(([x,y],i)=>{const X=cx+(x-cx)*.93,Y=cy+(y-cy)*.93;i?mg.lineTo(X,Y):mg.moveTo(X,Y)});mg.closePath();mg.fill();
+ const mb=fxBlur(m,Math.max(2,fw*.045));
+ /* couleur de peau : moyenne et écart de chaque canal ajustés sur le visage d'origine */
+ const W=S.W,H=S.H,od=og.getImageData(0,0,W,H),td=target.getContext('2d').getImageData(0,0,W,H).data,md=mb.getContext('2d').getImageData(0,0,W,H).data,o=od.data,st=[[0,0,0,0,0,0],[0,0,0,0,0,0]];let n=0;
+ for(let i=0;i<o.length;i+=16)if(md[i+3]>200&&o[i+3]>200){n++;for(let c=0;c<3;c++){st[0][c]+=o[i+c];st[0][c+3]+=o[i+c]**2;st[1][c]+=td[i+c];st[1][c+3]+=td[i+c]**2}}
+ if(n>20){const k=[0,1,2].map(c=>{const ms=st[0][c]/n,mt=st[1][c]/n,ss=Math.sqrt(Math.max(1,st[0][c+3]/n-ms*ms)),s2=Math.sqrt(Math.max(1,st[1][c+3]/n-mt*mt));return [ms,mt,Math.min(1.6,Math.max(.6,s2/ss))]});
+  for(let i=0;i<o.length;i+=4)if(o[i+3])for(let c=0;c<3;c++){const [ms,mt,r]=k[c],v=(o[i+c]-ms)*r+mt;o[i+c]=o[i+c]*.2+v*.8}
+  og.putImageData(od,0,0)}
+ og.globalCompositeOperation='destination-in';og.drawImage(mb,0,0);
+ const at=S.els[0]&&isRetLayer(S.els[0])?1:0;newRaster('Visage échangé',out,at);
+ commit();buildLayers();buildProps();render();
+ const yaw=f=>{const n=f[1][0],l=f[234][0],r=f[454][0],d=Math.abs(r-l)||1;return Math.min(Math.abs(n-l),Math.abs(r-n))/d};
+ const prof=Math.min(yaw(ft),yaw(fsrc))<.25;
+ return 'Visage échangé sur un calque à part : réglez son opacité, gommez les bords, ou Annuler.'+(prof?' Attention : un des visages est de profil, le résultat est approximatif. Des photos de face donnent un meilleur rendu.':'');
+}
+function openFace(btn){
+ let file=null;
+ openDlg('Échange de visage',`
+  <p class="note" style="margin-top:0">Le plus grand visage de l'affiche prend les traits du visage de votre photo. Tout se calcule dans votre navigateur.</p>
+  <button type="button" class="btn" id="f-pick" style="width:100%">Choisir la photo du visage</button><p class="note" id="f-n">Photo de face, bien éclairée, visage non masqué.</p>
+  <label class="ochk" style="margin-top:10px"><input type="checkbox" id="f-ok"> J'ai l'accord des personnes dont j'utilise le visage.</label>`,
+  d=>{if(!file){stSt('Choisissez d\'abord la photo du visage.','err');return}if(!d.querySelector('#f-ok').checked){stSt('Cochez l\'accord des personnes pour échanger un visage.','err');return}
+   if(hosted){stSt('Sur claude.ai, le modèle de visage ne peut pas se télécharger. Utilisez la version en ligne (lien d\'installation).','err');return}
+   stRun(btn,'Échange de visage',()=>faceSwap(file))},'Échanger',
+  d=>{d.querySelector('#f-pick').onclick=async()=>{file=(await pickFiles(false))[0]||null;d.querySelector('#f-n').textContent=file?`Photo choisie : ${file.name}`:'Aucune photo choisie.'}});
+}
+
+document.addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(!b)return;
+ ({collage:openCollage,video:openVideo,audio:openAudio,face:openFace})[b.dataset.st]?.(b)});
+
 async function boot(){
  const fl=document.fonts?Promise.all(['Anton','Inter','Space Grotesk'].map(f=>document.fonts.load(`700 40px "${f}"`))).catch(()=>{}):Promise.resolve();
  await Promise.race([fl,new Promise(r=>setTimeout(r,2500))]);
@@ -3719,7 +4034,7 @@ $('#install').onclick=async()=>{
  if(installEvt){installEvt.prompt();const c=await installEvt.userChoice.catch(()=>null);if(c?.outcome==='accepted')$('#install').hidden=true;installEvt=null;return}
  mtab('ai');status('#anStatus','Sur iPhone ou iPad : touchez Partager, puis « Sur l\'écran d\'accueil ».','ok');
 };
-buildProv();buildProps();boot();
+buildProv();buildProps();boot().catch(e=>console.warn(e)).finally(splashOut);
 if(window.claude){
  claude.use('sample').then(s=>{sample=s;buildProv()}).catch(()=>{});
  claude.use('downloads').then(d=>{downloads=d}).catch(()=>{});
