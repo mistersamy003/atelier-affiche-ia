@@ -5477,8 +5477,12 @@ async function toEnglish(t,signal){
  const ask=`Translate this image description from French to English for an image generator. Keep place names and cultural details. Reply with the English text only: ${t}`;
  const p=cfg.prov;
  if(p&&p!=='ollama'&&(p==='claude'||(cfg.keys[p]||'').trim())){try{const r=await Promise.race([askJSON(`${ask}\nAnswer as JSON: {"en":"..."}`,false,()=>{},.2),new Promise((_,j)=>setTimeout(()=>j(new Error('délai')),25000))]);if(r?.en)return String(r.en).trim().slice(0,800)}catch(e){console.warn(e)}}
+ /* MyMemory : traduction gratuite sans clé (environ 5 000 caractères par jour) */
+ try{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),12000);signal?.addEventListener('abort',()=>ctl.abort());
+  const r=await fetch('https://api.mymemory.translated.net/get?langpair=fr|en&q='+encodeURIComponent(t.slice(0,480)),{signal:ctl.signal});clearTimeout(tm);
+  if(r.ok){const j=await r.json(),s=String(j?.responseData?.translatedText||'').trim();if(j?.responseStatus==200&&s&&!/MYMEMORY WARNING|QUERY LENGTH/i.test(s))return s}}catch(e){}
  try{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),20000);signal?.addEventListener('abort',()=>ctl.abort());
-  const r=await fetch('https://text.pollinations.ai/'+encodeURIComponent(ask),{signal:ctl.signal});clearTimeout(tm);
+  const r=await fetch('https://text.pollinations.ai/'+encodeURIComponent(ask)+'?model=openai-fast',{signal:ctl.signal});clearTimeout(tm);
   if(r.ok){const s=(await r.text()).trim().replace(/^["«“]+|["»”]+$/g,'').trim();if(s&&s.length<900&&!/^(error|free limit)/i.test(s))return s}}catch(e){}
  return null;
 }
