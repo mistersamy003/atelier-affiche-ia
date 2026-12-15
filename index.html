@@ -896,6 +896,22 @@ kbd{font:600 12px/1 ui-monospace,monospace;background:var(--field);border:1px so
 .fs-step{display:flex;gap:10px;align-items:flex-start;background:var(--solid);border-radius:14px;padding:12px;font-size:13px}
 .fs-step b{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--pri);color:#fff;font-size:13px}
 .fs-preview{display:flex;justify-content:center}.fs-preview img{max-width:100%;max-height:58vh;border-radius:12px}
+
+/* lot 15 : pages détourage, effacer, améliorer */
+.pp-src{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:center}
+.pp-tile{width:96px;aspect-ratio:4/5}
+.pp-srcinfo{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mute)}.pp-srcinfo b{color:var(--ink)}
+.pp-bgc{margin-top:-2px}
+.pp-cmp{width:min(100%,560px,calc(70vh * var(--ar)));max-width:none}
+.pp-cmp .pp-l{position:absolute;inset:0;overflow:hidden}
+.pp-cmp .pp-l img{width:100%;height:100%;object-fit:contain;transition:transform .35s cubic-bezier(.23,1,.32,1);transform-origin:50% 45%}
+.pp-cmp.zoom .pp-l img{transform:scale(3)}
+.pp-chk{background:repeating-conic-gradient(#d4d4d8 0 25%,#fafafa 0 50%) 0 0/18px 18px}
+.pp-under{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;max-width:560px;margin:10px auto 0;font-size:13px;color:var(--mute)}
+.pp-under .exopt{flex:none;width:auto}.pp-under .exopt .btn{padding-inline:16px;white-space:nowrap}
+.pp-stage{position:relative;margin:0 auto;width:min(100%,640px,calc(68vh * var(--ar)));border-radius:14px;overflow:hidden;background:#111}
+.pp-stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+@media (prefers-reduced-motion:reduce){.pp-cmp .pp-l img{transition:none}}
 </style>
 </head>
 <body>
@@ -3027,7 +3043,7 @@ const IA={
    const k=rid();imgs[k]=full;el.mask=k;el.dirty=true;commit();buildLayers();buildProps();render();
    return `Fond retiré de « ${el.role} ». Le masque se règle dans Modifier (pinceau pour rendre, gomme pour cacher).`;
   }
-  const m=await subjectMask(base),c=mkC(),g=c.getContext('2d');g.drawImage(base,0,0);g.globalCompositeOperation='destination-in';g.drawImage(m,0,0);
+  const m=await subjectMask(base),c=cutClean(base,m);
   S.baseAlpha=true;setBaseCanvas(c);commit();render();
   return 'Fond de la photo retiré : il est maintenant transparent. Exportez en PNG pour garder la transparence.';
  })},
@@ -3084,6 +3100,7 @@ async function inpaintCrop(src,mask,r){
  for(let i=0;i<P;i++){im.data[i*4]=od[i];im.data[i*4+1]=od[P+i];im.data[i*4+2]=od[2*P+i];im.data[i*4+3]=255}
  og.putImageData(im,0,0);
  const back=mkC(Math.round(r.w),Math.round(r.h)),bg=back.getContext('2d');bg.imageSmoothingQuality='high';bg.drawImage(oc,0,0,back.width,back.height);
+ try{grainMatch(back,src,mask,r)}catch(e){console.warn(e)}
  return back;
 }
 /* résultat = pixels reconstruits seulement dans la sélection (bord adouci), le reste transparent */
@@ -4543,7 +4560,7 @@ async function makeVideo2({anim,dur,audio,end,imgs,prog,signal}){
 
 /* ---------- moteur IA en ligne : LTX-Video (Hugging Face, gratuit avec quota) ---------- */
 async function ltxVideo(prompt,img,dur,signal){
- const neg='worst quality, inconsistent motion, blurry, jittery, distorted, deformed text';
+ const neg='worst quality, inconsistent motion, blurry, jittery, distorted, deformed text, deformed face, extra fingers, warped body, morphing, unnatural movement, cartoon, plastic skin, oversaturated';
  let path=null,w=512,h=704;
  if(img){const sc=Math.min(1,704/Math.max(img.width,img.height));w=Math.max(256,Math.round(img.width*sc/32)*32);h=Math.max(256,Math.round(img.height*sc/32)*32);
   const c=mkC(w,h);vCover(c.getContext('2d'),img,w,h);const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));
@@ -4551,7 +4568,7 @@ async function ltxVideo(prompt,img,dur,signal){
   const up=await fetch(LTX+'/upload',{method:'POST',body:fd,signal}).catch(()=>{throw {user:'Service vidéo IA injoignable. Vérifiez la connexion, ou utilisez l\'animation dans le navigateur.'}});
   if(!up.ok)throw {user:`Le service vidéo IA refuse l'image (erreur ${up.status}). Réessayez plus tard.`};path=(await up.json())[0]}
  const fn=img?'image_to_video':'text_to_video';
- const data=[prompt||'smooth natural motion, cinematic',neg,img?{path,meta:{_type:'gradio.FileData'}}:null,null,h,w,img?'image-to-video':'text-to-video',dur,9,42,true,1,true];
+ const data=[(prompt||'smooth natural motion, cinematic')+', photorealistic, realistic physics, natural movement, consistent identity, real footage',neg,img?{path,meta:{_type:'gradio.FileData'}}:null,null,h,w,img?'image-to-video':'text-to-video',dur,9,42,true,1,true];
  const r=await fetch(`${LTX}/call/${fn}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data}),signal}).catch(()=>{throw {user:'Service vidéo IA injoignable. Vérifiez la connexion.'}});
  if(!r.ok)throw {user:`Le service vidéo IA est indisponible (erreur ${r.status}). Réessayez plus tard ou utilisez l'animation dans le navigateur.`};
  const {event_id}=await r.json();const txt=await (await fetch(`${LTX}/call/${fn}/${event_id}`,{signal})).text();
@@ -4701,18 +4718,18 @@ const VEX={"both": "data:video/mp4;base64,AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW
 /* @@EX-FIN */
 /* ================= Lot 11 : page « Générateur d'images IA » (plein écran) ================= */
 const IPRE=[
- {k:'photo',n:'Photo réaliste',s:'professional photo, natural light, 35mm, shallow depth of field, ultra realistic'},
- {k:'produit',n:'Produit en studio',s:'studio product photography, clean background, soft shadow, commercial advertising, ultra sharp'},
- {k:'cuisine',n:'Photo culinaire',s:'food photography, warm light, appetizing, magazine style, top view'},
- {k:'portrait',n:'Portrait mode',s:'editorial fashion portrait, studio, dramatic lighting, high fashion magazine'},
+ {k:'photo',n:'Photo réaliste',s:'professional photo, natural light, 35mm, shallow depth of field, ultra realistic, photorealistic, real photograph, true-to-life colors, natural skin texture, fine details, realistic proportions, no illustration, no cartoon, no text, no watermark'},
+ {k:'produit',n:'Produit en studio',s:'studio product photography, clean background, soft shadow, commercial advertising, ultra sharp, photorealistic, real photograph, true-to-life colors, natural skin texture, fine details, realistic proportions, no illustration, no cartoon, no text, no watermark'},
+ {k:'cuisine',n:'Photo culinaire',s:'food photography, warm light, appetizing, magazine style, top view, photorealistic, real photograph, true-to-life colors, natural skin texture, fine details, realistic proportions, no illustration, no cartoon, no text, no watermark'},
+ {k:'portrait',n:'Portrait mode',s:'editorial fashion portrait, studio, dramatic lighting, high fashion magazine, photorealistic, real photograph, true-to-life colors, natural skin texture, fine details, realistic proportions, no illustration, no cartoon, no text, no watermark'},
  {k:'rendu3d',n:'Rendu 3D',s:'cute 3D render, soft clay style, pastel colors, isometric, clean background'},
  {k:'illustration',n:'Illustration plate',s:'flat vector illustration, simple shapes, warm colors, editorial illustration'},
  {k:'aquarelle',n:'Aquarelle',s:'watercolor painting, soft washes, paper texture'},
  {k:'neon',n:'Néon nuit',s:'neon cyberpunk night, glowing signs, rain reflections, cinematic, moody'},
  {k:'anime',n:'Anime',s:'anime style illustration, vibrant colors, detailed background'},
- {k:'luxe',n:'Luxe',s:'luxury advertising, black marble, gold accents, elegant studio lighting, premium'},
- {k:'soiree',n:'Soirée',s:'party photography, colorful stage lights, confetti, energetic atmosphere'},
- {k:'nature',n:'Paysage cinéma',s:'cinematic landscape, golden hour, epic, wide shot'}
+ {k:'luxe',n:'Luxe',s:'luxury advertising, black marble, gold accents, elegant studio lighting, premium, photorealistic, real photograph, true-to-life colors, natural skin texture, fine details, realistic proportions, no illustration, no cartoon, no text, no watermark'},
+ {k:'soiree',n:'Soirée',s:'party photography, colorful stage lights, confetti, energetic atmosphere, photorealistic, real photograph, true-to-life colors, natural skin texture, fine details, realistic proportions, no illustration, no cartoon, no text, no watermark'},
+ {k:'nature',n:'Paysage cinéma',s:'cinematic landscape, golden hour, epic, wide shot, photorealistic, real photograph, true-to-life colors, natural skin texture, fine details, realistic proportions, no illustration, no cartoon, no text, no watermark'}
 ];
 const IEX_PROMPTS={photo:'une jeune femme souriante au chapeau de paille et pagne coloré, dans un marché',produit:'une paire de baskets blanches sur fond jaune vif',cuisine:'une assiette de pâtes à la tomate, vue du dessus, table en bois',portrait:'un homme élégant en costume brodé sur fond violet',rendu3d:'une boîte de blocs colorés en 3D, couleurs pastel',illustration:'une cuisine moderne aux tons orangés, illustration plate',aquarelle:'coucher de soleil sur une lagune avec palmiers et pirogue',neon:'rue de ville la nuit avec enseignes roses et bleues sous la pluie',anime:'une jeune fille à tresses qui lit sous un arbre',luxe:'un flacon de parfum doré sur fond noir avec fumée légère',soiree:'un concert avec une foule et des projecteurs colorés',nature:'des collines vertes au lever du soleil, brume dans les vallées'};
 const IFMT=[['poster','Affiche'],['1:1','1:1'],['4:5','4:5'],['9:16','9:16'],['16:9','16:9']];
@@ -5115,6 +5132,7 @@ async function fsCompute(target,src,prog){
  if(n>20){const k=[0,1,2].map(c=>{const ms=st[0][c]/n,mt=st[1][c]/n,ss=Math.sqrt(Math.max(1,st[0][c+3]/n-ms*ms)),s2=Math.sqrt(Math.max(1,st[1][c+3]/n-mt*mt));return [ms,mt,Math.min(1.6,Math.max(.6,s2/ss))]});
   for(let i=0;i<o.length;i+=4)if(o[i+3])for(let c=0;c<3;c++){const [ms,mt,r]=k[c],v=(o[i+c]-ms)*r+mt;o[i+c]=o[i+c]*.2+v*.8}
   og.putImageData(od,0,0)}
+ try{membraneBlend(out,target,m)}catch(e){console.warn(e)}
  og.globalCompositeOperation='destination-in';og.drawImage(mb,0,0);
  const yaw=f=>{const n=f[1][0],l=f[234][0],r=f[454][0],d=Math.abs(r-l)||1;return Math.min(Math.abs(n-l),Math.abs(r-n))/d};
  const full=mkC(W,H),fg=full.getContext('2d');fg.drawImage(target,0,0);fg.drawImage(out,0,0);
@@ -5195,6 +5213,260 @@ fp.addEventListener('keydown',e=>{if(e.key==='Escape'&&apps.hidden){e.stopPropag
 APPACT.face=openFPage;
 apps.addEventListener('click',e=>{const b=e.target.closest('[data-app]');if(!b||fp.hidden||b.dataset.app==='face')return;if(FS.busy){e.stopImmediatePropagation();closeApps(false);return}fp.classList.remove('open');document.body.classList.remove('vp-on');fp.hidden=true},true);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-st="face"]');if(!b)return;e.stopImmediatePropagation();e.preventDefault();openFPage()},true);
+
+/* ================= Lot 15 : pages Détourage, Effacer un objet, Améliorer ×2 (plein écran, avant / après) ================= */
+const PPM={
+ cutout:{t:'Suppression d\'arrière-plan gratuite',ic:'cutout8',go:'Retirer l\'arrière-plan',mo:44,
+  d:'Le sujet est détouré automatiquement. Tout se calcule dans votre navigateur : vos photos ne sont envoyées nulle part.',
+  steps:['Gardez votre affiche ou choisissez une autre photo.','L\'IA trouve le sujet et retire le fond.','Choisissez le fond (transparent, couleur, flou), puis appliquez ou téléchargez.']},
+ erase:{t:'Effacer un objet gratuitement',ic:'erase8',go:'Effacer l\'objet',mo:28,
+  d:'Peignez sur ce qui gêne : l\'IA reconstruit le décor dessous, dans votre navigateur.',
+  steps:['Peignez sur l\'objet, le texte ou la tache à faire disparaître.','L\'IA reconstruit le décor sous le tracé.','Comparez, continuez à effacer, puis appliquez ou téléchargez.']},
+ upscale:{t:'Améliorer une image ×2 gratuitement',ic:'up8',go:'Améliorer ×2',mo:8,
+  d:'L\'IA double la résolution de la photo et affine les détails, dans votre navigateur.',
+  steps:['Gardez la photo de votre affiche ou choisissez une autre photo.','L\'IA double la taille, morceau par morceau.','Comparez avec le zoom, puis appliquez ou téléchargez.']}
+};
+const PP={mode:'cutout',src:'poster',img:null,res:null,busy:false,stop:false,bg:'none',bgc:'#ffffff',brush:40,cmp:50,zoom:false,work:null,mask:null,srcC:null};
+/* image de départ, à sa vraie taille */
+function ppSource(){
+ if(PP.work)return PP.work;
+ if(PP.src==='poster'){const c=mkC();if(PP.mode==='erase'){paint(ctx);c.getContext('2d').drawImage(cv,0,0);render()}else c.getContext('2d').drawImage(base,0,0,S.W,S.H);return c}
+ const i=PP.img;if(!i)return null;const lim=PP.mode==='upscale'?1024:2048,s=Math.min(1,lim/Math.max(i.width,i.height)),c=mkC(Math.round(i.width*s),Math.round(i.height*s));
+ c.getContext('2d').drawImage(i,0,0,c.width,c.height);return c;
+}
+const ppUrl=c=>new Promise(r=>c.toBlob(b=>r({blob:b,url:URL.createObjectURL(b)}),'image/png'));
+const pp=document.createElement('div');pp.id='ppage';pp.className='vpage';pp.hidden=true;pp.setAttribute('role','dialog');pp.setAttribute('aria-modal','true');pp.setAttribute('aria-labelledby','ppT');
+document.body.appendChild(pp);
+let ppThumb='';
+function ppRender(){
+ const M=PPM[PP.mode],r=PP.res,src=PP.srcC;
+ const bgs=[['none','Transparent'],['color','Couleur'],['blur','Flou']];
+ pp.innerHTML=`<aside class="vp-side"><div class="vp-brand"><button class="logo" data-papp="poster" aria-label="Retour à l'éditeur">${I('spark',18)}</button><b>Atelier IA</b></div><nav class="apps-list">${APPS.map(a=>a.h?`<h3>${a.h}</h3>`:`<button type="button" class="app8${a.id===PP.mode?' cur':''}" data-papp="${a.id}"${a.id===PP.mode?' aria-current="page"':''}><span class="ai8">${I(a.ic,18)}</span><span class="tx8"><b>${a.t}</b></span></button>`).join('')}</nav></aside>
+ <section class="vp-main">
+  <header class="vp-hd"><button class="ib vp-menu" data-pmenu aria-label="Toutes les fonctionnalités">${I('menu8',20)}</button><div><h1 id="ppT">${M.t}</h1><p>${M.d}</p></div>
+   <button class="btn vp-back" data-papp="poster">${I('poster',16)}<span>Retour à l'éditeur</span></button></header>
+  <div class="vp-grid">
+   <div class="vp-form card">
+    <h3 class="vp-h">Image</h3>
+    <div class="pp-src"><span class="vref fs-tile set pp-tile">${PP.work?`<img src="${PP.work.thumb||''}" alt="">`:PP.src==='poster'?(ppThumb?`<img src="${ppThumb}" alt="">`:I('poster',24)):`<img src="${PP.img.thumb}" alt="">`}<span>${PP.work?'Image modifiée':PP.src==='poster'?'Votre affiche':'Autre photo'}</span></span>
+     <div class="pp-srcinfo">${src?`<b>${src.width} × ${src.height} px</b>`:''}${PP.mode==='upscale'&&src?`<span>Résultat : ${src.width*2} × ${src.height*2} px</span>`:''}${PP.work?'<button type="button" class="btn" data-preset>Repartir de l\'image d\'origine</button>':''}</div></div>
+    <div class="exl"><span class="pl">Source</span>${segH('pp-src',[['poster','Mon affiche'],['file','Autre photo…']],PP.src)}</div>
+    ${PP.mode==='cutout'?`<div class="exl"><span class="pl">Fond</span>${segH('pp-bg',bgs,PP.bg)}</div>
+     <div class="cp-bgs pp-bgc"${PP.bg==='color'?'':' hidden'}>${['#ffffff','#111111','#f5efe6','#fde68a','#fecaca','#bfdbfe','#d9f99d'].map(c=>`<button type="button" class="cp-bg${PP.bgc===c?' on':''}" data-pbg="${c}" style="background:${c}" aria-label="Fond ${c}"></button>`).join('')}<label class="cp-bg cp-any" title="Autre couleur"><input type="color" id="ppBgc" value="${PP.bgc}" aria-label="Autre couleur"></label></div>`:''}
+    ${PP.mode==='erase'?`<div class="exl"><span class="pl">Taille du pinceau <output id="ppBrushV">${PP.brush} px</output></span><input type="range" id="ppBrush" min="8" max="120" value="${PP.brush}" aria-label="Taille du pinceau"></div>
+     <button type="button" class="btn wide" data-pclear>${I('erase8',14)}<span>Effacer le tracé</span></button>`:''}
+    <ul class="fs-tips">${PP.mode==='erase'?'<li>Couvrez tout l\'objet, avec une petite marge autour.</li><li>Pour plusieurs objets, effacez-les un par un.</li>':''}${PP.mode==='upscale'?'<li>Le calcul est long sur un ordinateur sans carte graphique : environ 5 minutes pour 1 million de pixels.</li><li>Une autre photo est d\'abord ramenée à 1024 px au plus.</li>':''}${PP.mode==='cutout'?'<li>Marche le mieux avec un sujet net : une personne, un produit, un animal.</li>':''}<li>Le modèle d'IA (${M.mo} Mo) se télécharge une seule fois, puis marche hors ligne.</li></ul>
+    ${hosted?'<p class="note" style="color:var(--err,#ef4444)">Sur claude.ai, les modèles d\'IA ne peuvent pas se télécharger. Ouvrez la version en ligne (lien d\'installation).</p>':''}
+    <button class="btn pri wide vp-go" id="ppGo"${PP.busy||hosted?' disabled':''}>${I(M.ic,18)}<span>${PP.busy?'Calcul en cours…':M.go}</span></button>
+    ${PP.busy&&PP.mode==='upscale'?'<button type="button" class="btn wide" data-pstop>Arrêter</button>':''}
+    <div class="vp-prog" id="ppProg"${PP.busy?'':' hidden'}><span></span></div><p class="status" id="ppSt" role="status" aria-live="polite"></p>
+   </div>
+   <div class="vp-gal">
+    ${r?`<h2 class="vp-gh">Avant / après</h2>
+    <div class="fs-cmp pp-cmp${PP.mode==='cutout'?' pp-chk':''}${PP.zoom?' zoom':''}" style="--p:${PP.cmp}%;aspect-ratio:${r.w}/${r.h};--ar:${r.w/r.h}"><div class="pp-l"><img src="${r.beforeUrl}" alt="Avant"></div><div class="pp-l fs-after"><img src="${r.url}" alt="Après"></div><span class="fs-l">Avant</span><span class="fs-r">Après</span><i class="fs-bar"></i>
+     <input type="range" min="0" max="100" value="${PP.cmp}" id="ppCmp" aria-label="Comparer avant et après"></div>
+    <div class="pp-under"><span>${r.info}</span>${segH('pp-zoom',[['1','Image entière'],['3','Zoom ×3']],PP.zoom?'3':'1')}</div>
+    <div class="ip-acts fs-acts">${r.poster?`<button class="btn pri" data-papply>${I('image',14)}<span>${PP.mode==='erase'?'Ajouter à l\'affiche (calque)':'Appliquer à l\'affiche'}</span></button>`:`<button class="btn pri" data-player>${I('plus8',14)}<span>Ajouter à l'affiche (calque)</span></button>`}
+     ${PP.mode==='cutout'&&r.poster?`<button class="btn" data-player>${I('plus8',14)}<span>Sujet seul en calque</span></button>`:''}
+     ${PP.mode==='erase'?`<button class="btn" data-pmore>${I('erase8',14)}<span>Continuer à effacer</span></button>`:''}
+     <button class="btn" data-pdl>${I('download',14)}<span>Télécharger (PNG)</span></button></div>`
+    :`${PP.mode==='erase'&&src?`<h2 class="vp-gh">Peignez sur l'objet à effacer</h2><div class="pp-stage" style="aspect-ratio:${src.width}/${src.height};--ar:${src.width/src.height}"><canvas id="ppCv" width="${src.width}" height="${src.height}" aria-label="Image : peignez sur l'objet à effacer"></canvas></div>`
+     :`<h2 class="vp-gh">Comment ça marche</h2><div class="fs-steps">${M.steps.map((s,i)=>`<div class="fs-step"><b>${i+1}</b><span>${s}</span></div>`).join('')}</div>
+      <div class="fs-preview">${src?`<img src="${src.toDataURL('image/jpeg',.85)}" alt="Image de départ">`:''}</div>`}`}
+   </div>
+  </div>
+ </section>`;
+ if(PP.mode==='erase'&&!r&&src)ppStage();
+}
+function ppStatus(t,k){const s=pp.querySelector('#ppSt');if(s){s.textContent=t||'';s.className='status'+(k?' '+k:'')}}
+function ppProg(p,t){const b=pp.querySelector('#ppProg');if(b&&p!=null){b.hidden=false;b.firstElementChild.style.width=Math.max(3,Math.min(100,p))+'%'}if(t)ppStatus(t)}
+/* pinceau : le tracé rouge devient le masque à reconstruire */
+function ppStage(){
+ const c=pp.querySelector('#ppCv'),src=PP.srcC;if(!c||!src)return;
+ if(!PP.mask||PP.mask.width!==src.width||PP.mask.height!==src.height)PP.mask=mkC(src.width,src.height);
+ const g=c.getContext('2d'),draw=()=>{g.clearRect(0,0,c.width,c.height);g.drawImage(src,0,0);g.globalAlpha=.5;g.drawImage(PP.mask,0,0);g.globalAlpha=1};
+ draw();let last=null,down=false;
+ const pt=e=>{const b=c.getBoundingClientRect();return [(e.clientX-b.left)*c.width/b.width,(e.clientY-b.top)*c.height/b.height,c.width/b.width]};
+ const dot=(a,b)=>{const m=PP.mask.getContext('2d');m.strokeStyle=m.fillStyle='#ff2d2d';m.lineCap=m.lineJoin='round';m.lineWidth=PP.brush*b[2];m.beginPath();m.moveTo(a[0],a[1]);m.lineTo(b[0],b[1]);m.stroke();draw()};
+ c.onpointerdown=e=>{if(PP.busy)return;down=true;try{c.setPointerCapture(e.pointerId)}catch(_){}last=pt(e);dot(last,last)};
+ c.onpointermove=e=>{if(!down)return;const p=pt(e);dot(last,p);last=p};
+ c.onpointerup=c.onpointercancel=()=>{down=false;last=null};
+}
+async function ppInpaint(src,mask){
+ const W=src.width,H=src.height,b=maskBox(mask);if(!b)throw {user:'Peignez d\'abord sur l\'objet à effacer.'};
+ const g0=Math.max(6,Math.round(Math.max(W,H)/120)),m2=mkC(W,H),mg=m2.getContext('2d');mg.filter=`blur(${Math.max(1,g0/2)}px)`;
+ for(const [dx,dy] of [[0,0],[g0,0],[-g0,0],[0,g0],[0,-g0],[g0*.7,g0*.7],[-g0*.7,g0*.7],[g0*.7,-g0*.7],[-g0*.7,-g0*.7]])mg.drawImage(mask,dx,dy);
+ const side=Math.max(b.w,b.h)*1.8+g0*4,cx=b.x+b.w/2,cy=b.y+b.h/2,r={x:Math.max(0,cx-side/2),y:Math.max(0,cy-side/2)};r.w=Math.min(W-r.x,side);r.h=Math.min(H-r.y,side);
+ const patch=await inpaintCrop(src,m2,r),pc=mkC(W,H),pg=pc.getContext('2d');pg.drawImage(patch,r.x,r.y);pg.globalCompositeOperation='destination-in';pg.drawImage(m2,0,0);
+ const full=mkC(W,H),fg=full.getContext('2d');fg.drawImage(src,0,0);fg.drawImage(pc,0,0);
+ return {full,patch:pc};
+}
+async function ppUpscale(src){
+ const sr=await srModel(),W=src.width,H=src.height,T=192,P=12,out=mkC(W*2,H*2),og=out.getContext('2d'),tiles=[];
+ for(let y=0;y<H;y+=T)for(let x=0;x<W;x+=T)tiles.push([x,y]);
+ let n=0;const t0=Date.now();
+ for(const [x,y] of tiles){
+  if(PP.stop)throw {user:'Amélioration arrêtée.'};
+  const x0=Math.max(0,x-P),y0=Math.max(0,y-P),x1=Math.min(W,x+T+P),y1=Math.min(H,y+T+P),c=mkC(x1-x0,y1-y0);c.getContext('2d').drawImage(src,-x0,-y0);
+  const r=await sr(await rawOf(c)),oc=canvasOfRaw(Array.isArray(r)?r[0]:r);
+  const sx=(x-x0)*2,sy=(y-y0)*2,w=Math.min(T,W-x)*2,h=Math.min(T,H-y)*2,kx=oc.width/((x1-x0)*2),ky=oc.height/((y1-y0)*2);
+  og.drawImage(oc,sx*kx,sy*ky,w*kx,h*ky,x*2,y*2,w,h);
+  n++;const left=Math.round((Date.now()-t0)/n*(tiles.length-n)/1000);
+  ppProg(10+n/tiles.length*88,`Amélioration : morceau ${n} / ${tiles.length}${n<tiles.length?` · encore environ ${left>90?Math.round(left/60)+' min':left+' s'}`:''}`);
+  await new Promise(z=>setTimeout(z,0));
+ }
+ return out;
+}
+function ppCompose(){
+ const r=PP.res;if(!r||!r.cut)return r?.out;
+ if(PP.bg==='none')return r.cut;
+ const c=mkC(r.cut.width,r.cut.height),g=c.getContext('2d');
+ if(PP.bg==='blur'){g.filter=`blur(${Math.max(4,Math.round(c.width/50))}px)`;g.drawImage(r.src,-c.width*.03,-c.height*.03,c.width*1.06,c.height*1.06);g.filter='none'}else{g.fillStyle=PP.bgc;g.fillRect(0,0,c.width,c.height)}
+ g.drawImage(r.cut,0,0);return c;
+}
+async function ppRecompose(){const r=PP.res;if(!r?.cut)return;r.out=ppCompose();URL.revokeObjectURL(r.url);Object.assign(r,await ppUrl(r.out));ppRender()}
+function openPPage(mode){
+ if(!apps.hidden)closeApps(false);[vp,ip,ap,cp,fp].forEach(x=>{if(!x.hidden){x.hidden=true;x.classList.remove('open')}});aStop?.();
+ if(mode&&mode!==PP.mode){PP.mode=mode;PP.res=null;PP.work=null;PP.mask=null;PP.zoom=false}
+ PP.srcC=ppSource();
+ const c=PP.src==='poster'&&!PP.work?PP.srcC:null;if(c){const s=320/Math.max(c.width,c.height),t=mkC(Math.round(c.width*s),Math.round(c.height*s));t.getContext('2d').drawImage(c,0,0,t.width,t.height);ppThumb=t.toDataURL('image/jpeg',.8)}
+ ppRender();pp.hidden=false;document.body.classList.add('vp-on');requestAnimationFrame(()=>pp.classList.add('open'));
+}
+function closePPage(){if(pp.hidden)return;if(PP.busy){ppStatus('Un calcul est en cours : attendez la fin.','err');return}pp.classList.remove('open');document.body.classList.remove('vp-on');setTimeout(()=>{if(!pp.classList.contains('open'))pp.hidden=true},220);$('#appsBtn')?.focus()}
+async function ppGenerate(){
+ if(PP.busy||iaBusy)return;
+ if(hosted){ppStatus('Sur claude.ai, les modèles d\'IA ne peuvent pas se télécharger. Utilisez la version en ligne (lien d\'installation).','err');return}
+ const src=PP.srcC;if(!src){ppStatus('Choisissez d\'abord une image.','err');return}
+ if(PP.mode==='erase'&&(!PP.mask||!maskBox(PP.mask))){ppStatus('Peignez d\'abord sur l\'objet à effacer.','err');return}
+ if(PP.mode==='upscale'&&PP.src==='poster'&&!PP.work&&Math.max(S.W,S.H)*2>MAXD){ppStatus(`L'affiche ferait ${S.W*2} × ${S.H*2} px, au-delà du maximum de ${MAXD} px. Réduisez-la d'abord (carte Image, Taille).`,'err');return}
+ const mask=PP.mask;PP.busy=iaBusy=true;PP.stop=false;ppRender();ppProg(4,'Chargement du modèle d\'IA…');
+ /* les téléchargements du lot 4 écrivent dans la barre du panneau IA : on la recopie ici */
+ const tick=setInterval(()=>{const b=$('#iaProg');if(b&&!b.hidden){const w=parseFloat(b.querySelector('i').style.width)||0;ppProg(w,b.querySelector('span').textContent)}},250);
+ try{
+  let res;const t0=Date.now();
+  if(PP.mode==='cutout'){const m=await subjectMask(src),cut=cutClean(src,m);
+   let n=0;const d=m.getContext('2d').getImageData(0,0,m.width,m.height).data;for(let i=3;i<d.length;i+=16)if(d[i]>128)n++;
+   if(n<d.length/16*.01)throw {user:'Aucun sujet net trouvé sur cette image. Essayez une photo où le sujet se détache du fond.'};
+   res={cut,src,info:`Sujet gardé : ${Math.round(n/(d.length/16)*100)} % de l'image`}}
+  else if(PP.mode==='erase'){const {full,patch}=await ppInpaint(src,mask);res={out:full,patch,info:'Décor reconstruit sous le tracé'}}
+  else{const out=await ppUpscale(src);res={out,info:`${src.width} × ${src.height} → ${out.width} × ${out.height} px`}}
+  res.w=src.width;res.h=src.height;res.poster=PP.src==='poster';res.beforeUrl=(await ppUrl(src)).url;
+  PP.res=res;if(res.cut)res.out=ppCompose();Object.assign(res,await ppUrl(res.out));PP.cmp=50;
+  PP.busy=iaBusy=false;ppRender();ppStatus(`Terminé en ${Math.max(1,Math.round((Date.now()-t0)/1000))} s. Glissez le curseur pour comparer avant / après.`,'ok');
+ }catch(e){console.warn(e);PP.busy=iaBusy=false;ppRender();ppStatus(e?.user||iaErr(e),'err')}
+ finally{clearInterval(tick);iaProg(null)}
+}
+function ppApply(asLayer){
+ const r=PP.res;if(!r)return;const mode=PP.mode;
+ closePPage();setTimeout(()=>{
+  let msg;
+  if(!asLayer&&r.poster){
+   if(mode==='cutout'){const c=mkC(),g=c.getContext('2d');g.drawImage(r.out,0,0,S.W,S.H);S.baseAlpha=PP.bg==='none';setBaseCanvas(c);commit();render();msg=PP.bg==='none'?'Fond retiré : il est transparent. Exportez en PNG pour garder la transparence.':'Fond remplacé sur la photo de l\'affiche.'}
+   else if(mode==='erase'){const c=mkC(),g=c.getContext('2d');g.drawImage(r.patch,0,0,S.W,S.H);newRaster('Objet effacé',c,S.els.length);commit();buildLayers();buildProps();render();msg='Objet effacé sur un calque à part « Objet effacé ». Annuler pour revenir en arrière.'}
+   else{docTransform.base=r.out;resizeImg(r.out.width,r.out.height);msg=`Image améliorée : ${r.out.width} × ${r.out.height} px. Les textes restent nets.`}
+  }else{
+   const img=mode==='cutout'?r.cut:r.out,k=Math.min(S.W/img.width,S.H/img.height),w=img.width*k,h=img.height*k,c=mkC(),g=c.getContext('2d');g.imageSmoothingQuality='high';
+   g.drawImage(img,(S.W-w)/2,(S.H-h)/2,w,h);newRaster(mode==='cutout'?'Sujet détouré':mode==='erase'?'Image retouchée':'Image améliorée',c,S.els.length);commit();buildLayers();buildProps();render();
+   msg='Ajouté sur un calque à part : déplacez-le, redimensionnez-le, ou Annuler.';
+  }
+  toast(msg);if(phone.matches)mtab('poster');
+ },240);
+}
+pp.addEventListener('click',async e=>{
+ const t=e.target;
+ const a=t.closest('[data-papp]');if(a){const id=a.dataset.papp;if(id===PP.mode)return;if(PP.busy){ppStatus('Un calcul est en cours : attendez la fin.','err');return}
+  if(PPM[id]){openPPage(id);return}closePPage();if(id!=='poster')setTimeout(()=>APPACT[id]?.(),160);return}
+ if(t.closest('[data-pmenu]')){openApps();return}
+ if(t.closest('[data-pstop]')){PP.stop=true;ppStatus('Arrêt à la fin du morceau en cours…');return}
+ if(PP.busy)return;
+ const seg=t.closest('.exopt .btn');
+ if(seg){const id=seg.parentElement.id,v=seg.dataset.v;
+  if(id==='pp-src'){if(v==='file'){const [im]=await pickImgs(false);if(!im)return;PP.img=im;PP.src='file'}else PP.src='poster';PP.work=null;PP.res=null;PP.mask=null;PP.zoom=false;openPPage();return}
+  if(id==='pp-bg'){PP.bg=v;if(PP.res)await ppRecompose();else ppRender();return}
+  if(id==='pp-zoom'){PP.zoom=v==='3';pp.querySelector('.pp-cmp')?.classList.toggle('zoom',PP.zoom);seg.parentElement.querySelectorAll('.btn').forEach(b=>{b.classList.toggle('on',b===seg);b.setAttribute('aria-pressed',b===seg)});return}
+ }
+ const bg=t.closest('[data-pbg]');if(bg){PP.bgc=bg.dataset.pbg;if(PP.res)await ppRecompose();else ppRender();return}
+ if(t.closest('[data-pclear]')){PP.mask=null;ppRender();return}
+ if(t.closest('[data-preset]')){PP.work=null;PP.res=null;PP.mask=null;openPPage();return}
+ if(t.closest('#ppGo')){ppGenerate();return}
+ if(t.closest('[data-pmore]')){const r=PP.res;if(!r)return;const w=r.out;const s=200/Math.max(w.width,w.height),th=mkC(Math.round(w.width*s),Math.round(w.height*s));th.getContext('2d').drawImage(w,0,0,th.width,th.height);w.thumb=th.toDataURL('image/jpeg',.8);
+  PP.work=w;PP.srcC=w;PP.res=null;PP.mask=null;ppRender();ppStatus('Peignez sur le prochain objet à effacer.');return}
+ if(t.closest('[data-papply]')){ppApply(false);return}
+ if(t.closest('[data-player]')){ppApply(true);return}
+ if(t.closest('[data-pdl]')){const r=PP.res;if(r)saveFiles([{blob:r.blob,name:`${fileSlug()}-${({cutout:'detoure',erase:'retouche',upscale:'x2'})[PP.mode]}.png`}]).catch(err=>ppStatus(errMsg(err),'err'))}
+});
+pp.addEventListener('input',e=>{const t=e.target;
+ if(t.id==='ppCmp'){PP.cmp=+t.value;pp.querySelector('.pp-cmp')?.style.setProperty('--p',PP.cmp+'%')}
+ if(t.id==='ppBrush'){PP.brush=+t.value;const o=pp.querySelector('#ppBrushV');if(o)o.textContent=PP.brush+' px'}});
+pp.addEventListener('change',async e=>{if(e.target.id==='ppBgc'){PP.bgc=e.target.value;if(PP.res)await ppRecompose();else ppRender()}});
+pp.addEventListener('keydown',e=>{if(e.key==='Escape'&&apps.hidden){e.stopPropagation();closePPage()}});
+APPACT.cutout=()=>openPPage('cutout');APPACT.erase=()=>openPPage('erase');APPACT.upscale=()=>openPPage('upscale');
+apps.addEventListener('click',e=>{const b=e.target.closest('[data-app]');if(!b||pp.hidden)return;if(PP.busy){e.stopImmediatePropagation();closeApps(false);return}if(PPM[b.dataset.app])return;pp.classList.remove('open');document.body.classList.remove('vp-on');pp.hidden=true},true);
+
+/* ================= Lot 16 : réalisme des retouches IA (grain, liseré, fusion du visage) ================= */
+/* bruit gaussien (Box-Muller) */
+const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+/* grain : une zone reconstruite par l'IA est plus lisse que la photo autour. On mesure le grain (hautes fréquences)
+   autour de la zone et dans la zone, puis on ajoute la différence, pour que la retouche ne se voie pas. */
+function grainMatch(out,src,mask,r){
+ const w=out.width,h=out.height;if(w<8||h<8)return;
+ const sc=mkC(w,h),sg=sc.getContext('2d');sg.drawImage(src,r.x,r.y,r.w,r.h,0,0,w,h);
+ const mc=mkC(w,h),mg=mc.getContext('2d');mg.drawImage(mask,r.x,r.y,r.w,r.h,0,0,w,h);
+ const sd=sg.getImageData(0,0,w,h).data,md=mg.getImageData(0,0,w,h).data,og=out.getContext('2d'),oi=og.getImageData(0,0,w,h),od=oi.data;
+ const L=(d,i)=>.299*d[i]+.587*d[i+1]+.114*d[i+2];
+ const hp=(d,x,y)=>{const i=(y*w+x)*4;let s=0;for(const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]])s+=L(d,((y+dy)*w+x+dx)*4);return L(d,i)-s/4};
+ let a=0,na=0,b=0,nb=0;
+ for(let y=1;y<h-1;y+=2)for(let x=1;x<w-1;x+=2){const i=(y*w+x)*4,m=md[i+3];
+  if(m<8){const v=hp(sd,x,y);if(Math.abs(v)<40){a+=v*v;na++}}else if(m>200){const v=hp(od,x,y);if(Math.abs(v)<40){b+=v*v;nb++}}}
+ if(na<30||nb<10)return;
+ const add=Math.sqrt(Math.max(0,a/na-b/nb))*.9;if(add<.6)return;
+ for(let i=0;i<od.length;i+=4){const m=md[i+3];if(m<8)continue;const n=gauss()*add*(m/255);for(let c=0;c<3;c++)od[i+c]=Math.max(0,Math.min(255,od[i+c]+n+gauss()*add*.25))}
+ og.putImageData(oi,0,0);
+}
+/* détourage sans liseré : sur le bord du sujet, la couleur de l'ancien fond déborde (halo rouge, blanc…).
+   On remplace la couleur des pixels du bord par celle du sujet juste à côté. */
+function cutClean(src,m){
+ const W=src.width,H=src.height,cut=mkC(W,H),g=cut.getContext('2d');g.drawImage(src,0,0);g.globalCompositeOperation='destination-in';g.drawImage(m,0,0);
+ const im=g.getImageData(0,0,W,H),d=im.data;
+ /* couleur du sujet « sûr » (alpha presque plein), étalée vers le bord par un flou pondéré */
+ const solid=mkC(W,H),sg=solid.getContext('2d'),si=sg.createImageData(W,H),s=si.data;
+ for(let i=0;i<d.length;i+=4)if(d[i+3]>235){s[i]=d[i];s[i+1]=d[i+1];s[i+2]=d[i+2];s[i+3]=255}
+ sg.putImageData(si,0,0);
+ const r=Math.max(2,Math.round(Math.max(W,H)/300)),bl=mkC(W,H),bg=bl.getContext('2d');bg.filter=`blur(${r}px)`;bg.drawImage(solid,0,0);bg.filter='none';
+ const bd=bg.getImageData(0,0,W,H).data;
+ for(let i=0;i<d.length;i+=4){const a=d[i+3];if(a<4||a>235)continue;const w=bd[i+3];if(w<10)continue;
+  const k=Math.min(1,(235-a)/180);for(let c=0;c<3;c++)d[i+c]=Math.round(d[i+c]*(1-k)+(bd[i+c]*255/w)*k)}
+ /* bord un peu adouci : un détourage trop net paraît collé */
+ g.putImageData(im,0,0);return cut;
+}
+/* fusion du visage (Poisson approchée, « membrane ») : l'écart de lumière et de teinte entre le visage posé et la peau
+   d'origine est mesuré sur le contour, puis étalé en douceur dans tout le visage. Le relief du nouveau visage est gardé. */
+function membraneBlend(out,target,inner){
+ const W=out.width,H=out.height,bx=maskBox(inner);if(!bx)return;
+ const pad=Math.round(Math.max(bx.w,bx.h)*.12),x0=Math.max(0,bx.x-pad),y0=Math.max(0,bx.y-pad),x1=Math.min(W,bx.x+bx.w+pad),y1=Math.min(H,bx.y+bx.h+pad),bw=x1-x0,bh=y1-y0;
+ if(bw<8||bh<8)return;
+ const og=out.getContext('2d'),oi=og.getImageData(x0,y0,bw,bh),od=oi.data,td=target.getContext('2d').getImageData(x0,y0,bw,bh).data,md=inner.getContext('2d').getImageData(x0,y0,bw,bh).data;
+ const k=Math.max(1,Math.round(Math.max(bw,bh)/90)),gw=Math.ceil(bw/k),gh=Math.ceil(bh/k),N=gw*gh;
+ const sum=new Float32Array(N*3),cnt=new Float32Array(N),act=new Uint8Array(N);/* 0 inactif, 1 inconnu, 2 fixé (contour) */
+ for(let y=0;y<bh;y++)for(let x=0;x<bw;x++){const i=(y*bw+x)*4,c=((y/k)|0)*gw+((x/k)|0);if(od[i+3]<200)continue;
+  if(md[i+3]<100){sum[c*3]+=td[i]-od[i];sum[c*3+1]+=td[i+1]-od[i+1];sum[c*3+2]+=td[i+2]-od[i+2];cnt[c]++}else if(!act[c])act[c]=1}
+ const v=new Float32Array(N*3);
+ for(let c=0;c<N;c++)if(cnt[c]>=Math.max(1,k*k*.25)){act[c]=2;for(let j=0;j<3;j++)v[c*3+j]=sum[c*3+j]/cnt[c]}
+ if(!act.some(a=>a===2))return;
+ /* départ : moyenne du contour, puis relaxation (Gauss-Seidel) */
+ const m3=[0,0,0];let nf=0;for(let c=0;c<N;c++)if(act[c]===2){nf++;for(let j=0;j<3;j++)m3[j]+=v[c*3+j]}
+ for(let c=0;c<N;c++)if(act[c]===1)for(let j=0;j<3;j++)v[c*3+j]=m3[j]/nf;
+ for(let it=0;it<500;it++)for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){const c=y*gw+x;if(act[c]!==1)continue;let n=0,s0=0,s1=0,s2=0;
+  for(const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]]){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=gw||Y>=gh)continue;const e=Y*gw+X;if(!act[e])continue;n++;s0+=v[e*3];s1+=v[e*3+1];s2+=v[e*3+2]}
+  if(n){v[c*3]=s0/n;v[c*3+1]=s1/n;v[c*3+2]=s2/n}}
+ /* correction lissée appliquée au visage (interpolation bilinéaire de la grille) */
+ const at=(gx,gy,j)=>{gx=Math.max(0,Math.min(gw-1,gx));gy=Math.max(0,Math.min(gh-1,gy));const c=gy*gw+gx;return act[c]?v[c*3+j]:null};
+ for(let y=0;y<bh;y++)for(let x=0;x<bw;x++){const i=(y*bw+x)*4;if(od[i+3]<8)continue;
+  const fx=x/k-.5,fy=y/k-.5,X=Math.floor(fx),Y=Math.floor(fy),ax=fx-X,ay=fy-Y;
+  for(let j=0;j<3;j++){let s=0,wt=0;for(const [dx,dy,ww] of [[0,0,(1-ax)*(1-ay)],[1,0,ax*(1-ay)],[0,1,(1-ax)*ay],[1,1,ax*ay]]){const q=at(X+dx,Y+dy,j);if(q!=null){s+=q*ww;wt+=ww}}
+   if(wt>0)od[i+j]=Math.max(0,Math.min(255,od[i+j]+s/wt))}}
+ og.putImageData(oi,x0,y0);
+}
 
 async function boot(){
  const fl=document.fonts?Promise.all(['Anton','Inter','Space Grotesk'].map(f=>document.fonts.load(`700 40px "${f}"`))).catch(()=>{}):Promise.resolve();
