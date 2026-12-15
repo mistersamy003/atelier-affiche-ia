@@ -1,4 +1,4 @@
-const CACHE = 'atelier-db36b1d3c2';
+const CACHE = 'atelier-54ce7aeca3';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png', './icon-maskable-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n !== CACHE && !n.startsWith('atelier-ia') && n !== 'transformers-cache').map(n => caches.delete(n)))).then(() => self.clients.claim())); });
