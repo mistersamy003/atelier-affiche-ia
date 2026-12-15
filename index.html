@@ -4734,7 +4734,7 @@ const IPRE=[
 ];
 const IEX_PROMPTS={photo:'une jeune femme souriante au chapeau de paille et pagne coloré, dans un marché',produit:'une paire de baskets blanches sur fond jaune vif',cuisine:'une assiette de pâtes à la tomate, vue du dessus, table en bois',portrait:'un homme élégant en costume brodé sur fond violet',rendu3d:'une boîte de blocs colorés en 3D, couleurs pastel',illustration:'une cuisine moderne aux tons orangés, illustration plate',aquarelle:'coucher de soleil sur une lagune avec palmiers et pirogue',neon:'rue de ville la nuit avec enseignes roses et bleues sous la pluie',anime:'une jeune fille à tresses qui lit sous un arbre',luxe:'un flacon de parfum doré sur fond noir avec fumée légère',soiree:'un concert avec une foule et des projecteurs colorés',nature:'des collines vertes au lever du soleil, brume dans les vallées'};
 const IFMT=[['poster','Affiche'],['1:1','1:1'],['4:5','4:5'],['9:16','9:16'],['16:9','16:9']];
-const IM={eng:'poll',pre:'photo',prompt:'',fmt:'poster',n:1,res:[],busy:false,ctl:null};
+const IM={eng:'poll',pre:'photo',ctx:store.get('atelier.ictx','ci'),prompt:'',fmt:'poster',n:1,res:[],busy:false,ctl:null};
 const FLUXS='https://black-forest-labs-flux-1-schnell.hf.space/gradio_api';
 function iSize(){let r=IM.fmt==='poster'?S.W/S.H:IM.fmt==='16:9'?16/9:IM.fmt==='9:16'?9/16:IM.fmt==='4:5'?4/5:1;const L=1024;return r>=1?[L,Math.round(L/r/16)*16]:[Math.round(L*r/16)*16,L]}
 const iWait=(ms,signal)=>new Promise((res,rej)=>{const t=setTimeout(res,ms);signal?.addEventListener('abort',()=>{clearTimeout(t);rej({user:'Création arrêtée.'})},{once:true})});
@@ -4782,6 +4782,7 @@ function iRender(){
     <h3 class="vp-h">Description</h3><div class="vp-pr"><textarea id="ipPrompt" maxlength="2000" rows="4" placeholder="Décrivez l'image : « un plat d'attiéké au poisson braisé, lumière chaude »">${esc(IM.prompt)}</textarea>
      <div class="vp-prb"><span id="ipCount">${IM.prompt.length}/2000</span><button type="button" class="btn" data-iidea>${I('spark',14)}Idées</button></div></div>
     <p class="vp-cur"><b>Style : ${P.n}</b><br><small>Choisissez un autre style dans « Modèles ». L'anglais donne souvent de meilleurs résultats.</small></p>
+    <div class="exl"><span class="pl">Contexte</span>${segH('ip-ctx',[['ci','Côte d\'Ivoire'],['none','Aucun']],IM.ctx)}</div>
     <div class="exl"><span class="pl">Format</span>${segH('ip-fmt',IFMT,IM.fmt)}</div>
     <div class="exl"><span class="pl">Nombre d'images</span>${segH('ip-n',[['1','1'],['2','2'],['4','4']],String(IM.n))}</div>
     <button class="btn pri wide vp-go" id="ipGo"${IM.busy?' disabled':''}>${I('spark',18)}<span>${IM.busy?'Création en cours…':'Générer'}</span></button>
@@ -4808,6 +4809,8 @@ async function iGenerate(){
  let ok=0,err=null,en=null;
  /* les modèles d'images comprennent mal le français : la description est d'abord traduite en anglais */
  if(FR_RX.test(base)){iProg(4,'Traduction de la description en anglais…');en=await toEnglish(base,signal);if(en)prompt=`${en}, ${P.s}`}
+ /* contexte local : sans précision, les modèles d'images placent la scène ailleurs */
+ if(IM.ctx==='ci')prompt=prompt.replace(`, ${P.s}`,`, set in Abidjan, Côte d'Ivoire, West Africa, Ivorian people, ${P.s}`);
  try{for(let i=0;i<IM.n;i++){
   iProg(8+i/IM.n*85,`Création de l'image ${i+1} sur ${IM.n} (10 à 40 s)…`);
   try{const img=await iOne(prompt,w,h,Math.floor(Math.random()*1e9),signal),c=iCanvas(img,w,h);
@@ -4834,7 +4837,7 @@ ip.addEventListener('click',e=>{
  const en=t.closest('[data-ieng]');if(en){IM.eng=en.dataset.ieng;iRender();if(IM.eng==='gemini'&&!(cfg.keys.gemini||'').trim())iStatus('Gemini demande une clé gratuite : panneau Marque, carte « Moteur d\'IA ».','err');return}
  const pr=t.closest('[data-ipre]');if(pr){IM.pre=pr.dataset.ipre;if(!IM.prompt.trim())IM.prompt=IEX_PROMPTS[IM.pre];iRender();iStatus(`Style « ${IPRE.find(p=>p.k===IM.pre).n} » choisi.`);return}
  if(t.closest('[data-iidea]')){IM.prompt=IEX_PROMPTS[IM.pre];iRender();return}
- const seg=t.closest('.exopt .btn');if(seg){const id=seg.parentElement.id,v=seg.dataset.v;if(id==='ip-fmt')IM.fmt=v;else if(id==='ip-n')IM.n=+v;iRender();if(IM.n>1&&IM.eng==='poll')iStatus('Pollinations crée environ 1 image toutes les 45 s : plusieurs images prennent quelques minutes.');return}
+ const seg=t.closest('.exopt .btn');if(seg){const id=seg.parentElement.id,v=seg.dataset.v;if(id==='ip-fmt')IM.fmt=v;else if(id==='ip-n')IM.n=+v;else if(id==='ip-ctx'){IM.ctx=v;store.set('atelier.ictx',v)}iRender();if(IM.n>1&&IM.eng==='poll')iStatus('Pollinations crée environ 1 image toutes les 45 s : plusieurs images prennent quelques minutes.');return}
  if(t.closest('#ipGo')){iGenerate();return}
  if(t.closest('#ipStop')){IM.ctl?.abort();return}
  const u=t.closest('[data-iuse]');if(u){const [k,i]=u.dataset.iuse.split(':');iUse(k,+i);return}
