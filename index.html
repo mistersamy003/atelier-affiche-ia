@@ -1418,18 +1418,18 @@ const sc=$('#scroller');
 const pct=e=>{const r=ov.getBoundingClientRect();return {x:(e.clientX-r.left)/r.width*100,y:(e.clientY-r.top)/r.height*100}};
 ov.addEventListener('pointerdown',e=>{
  if(drag||pan||mq||pinch)return;
- if(zoneMode){const p=pct(e);mq={x0:p.x,y0:p.y,pid:e.pointerId,box:null};ov.setPointerCapture(e.pointerId);e.preventDefault();return}
+ if(zoneMode){const p=pct(e);mq={x0:p.x,y0:p.y,pid:e.pointerId,box:null};capP(ov,e.pointerId);e.preventDefault();return}
  const hit=e.target.closest('.hit');
  if(!hit){
   if(sel){sel=null;buildLayers();buildProps();syncOverlay()}
   /* glisser sur une zone vide : déplace la vue (utile au doigt quand on a zoomé) */
-  pan={sx:e.clientX,sy:e.clientY,sl:sc.scrollLeft,st:sc.scrollTop,pid:e.pointerId};ov.setPointerCapture(e.pointerId);return;
+  pan={sx:e.clientX,sy:e.clientY,sl:sc.scrollLeft,st:sc.scrollTop,pid:e.pointerId};capP(ov,e.pointerId);return;
  }
  const el=S.els.find(x=>x.id===hit.dataset.id);if(!el)return;
  if(sel!==el.id)select(el.id);
  drag={el,mode:e.target.classList.contains('rh')?'rot':e.target.classList.contains('rs')?'rs':'mv',sx:e.clientX,sy:e.clientY,o:{x:el.x,y:el.y,w:el.w,h:el.h},moved:false,pid:e.pointerId};
  if(drag.mode==='rot'){const hr=hit.getBoundingClientRect();drag.cx=hr.left+hr.width/2;drag.cy=hr.top+hr.height/2}
- ov.setPointerCapture(e.pointerId);e.preventDefault();
+ capP(ov,e.pointerId);e.preventDefault();
 });
 ov.addEventListener('pointermove',e=>{
  if(pan&&e.pointerId===pan.pid){sc.scrollLeft=pan.sl-(e.clientX-pan.sx);sc.scrollTop=pan.st-(e.clientY-pan.sy);return}
@@ -2195,11 +2195,13 @@ const IDB={db:null,
  async set(k,v){const db=await this.open();return new Promise((r,j)=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>r(true);t.onerror=()=>j(t.error)})},
  async del(k){const db=await this.open();return new Promise(r=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').delete(k);t.oncomplete=()=>r(true);t.onerror=()=>r(false)})}};
 let saveT=0,userWork=false,baseBlob=null,baseBlobKey=null;const imgBlobs={};
+/* Capture du pointeur : sans effet si le pointeur a déjà disparu (doigt levé très vite). */
+function capP(el,id){try{el.setPointerCapture(id)}catch(_){}}
 const toBlob=(src,type='image/png',q)=>{const c=document.createElement('canvas');c.width=src.naturalWidth||src.width;c.height=src.naturalHeight||src.height;c.getContext('2d').drawImage(src,0,0);return new Promise(r=>c.toBlob(r,type,q))};
 function autosave(){if(!userWork)return;clearTimeout(saveT);saveT=setTimeout(saveNow,700)}
 async function saveNow(){
  try{
-  if(!baseBlob||baseBlobKey!==S.baseRev){baseBlob=await (S.baseAlpha?toBlob(base):toBlob(base,'image/jpeg',0.92));baseBlobKey=S.baseRev}
+  if(!baseBlob||baseBlobKey!==S.baseRev){baseBlob=await toBlob(base,'image/webp',1);baseBlobKey=S.baseRev}
   const used=new Set();const scan=s=>{try{for(const e of JSON.parse(s).els){if(e.src&&e.src!=='brandlogo')used.add(e.src);if(e.mask)used.add(e.mask)}}catch(e){}};
   scan(cur);variants.forEach(v=>scan(v.snap));if(variants.orig)scan(variants.orig);
   for(const id of used)if(!imgBlobs[id]&&imgs[id])imgBlobs[id]=await toBlob(imgs[id]);
@@ -2672,7 +2674,7 @@ ov.addEventListener('pointerdown',e=>{
  if(e.pointerType==='mouse'&&e.button!==0)return;
  e.stopPropagation();e.preventDefault();
  if(act){act.cancel?.();act=null}
- const p=docPt(e);act=startAct(e,p);if(act){act.pid=e.pointerId;ov.setPointerCapture(e.pointerId)}
+ const p=docPt(e);act=startAct(e,p);if(act){act.pid=e.pointerId;capP(ov,e.pointerId)}
 },true);
 ov.addEventListener('pointermove',e=>{
  if(T.tool==='move')return;cursorAt(e);
@@ -3403,7 +3405,7 @@ function curveUI(){
   const lut=curveLut(pts());g.strokeStyle=ed.ch==='rgb'?'#ff6a2b':col[ed.ch];g.lineWidth=2.5;g.beginPath();for(let x=0;x<256;x++){const y=256-lut[x];x?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();
   for(const [x,y] of pts()){g.fillStyle='#fff';g.strokeStyle='#111';g.lineWidth=1.5;g.beginPath();g.arc(x,256-y,6,0,Math.PI*2);g.fill();g.stroke()}};
  const at=e=>{const r=c.getBoundingClientRect();return [(e.clientX-r.left)/r.width*256,256-(e.clientY-r.top)/r.height*256]};
- c.onpointerdown=e=>{e.preventDefault();c.setPointerCapture(e.pointerId);const [x,y]=at(e),P=pts();
+ c.onpointerdown=e=>{e.preventDefault();capP(c,e.pointerId);const [x,y]=at(e),P=pts();
   drag=P.findIndex(([px,py])=>Math.hypot(px-x,py-y)<16);
   if(drag<0){P.push([Math.round(x),Math.round(Math.min(255,Math.max(0,y)))]);P.sort((a,b)=>a[0]-b[0]);drag=P.findIndex(q=>q[0]===Math.round(x))}
   draw();fxPreview()};
