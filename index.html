@@ -662,6 +662,11 @@ a{color:var(--sel)}
 .rtsrc{position:absolute;width:24px;height:24px;margin:-12px 0 0 -12px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.6),inset 0 0 0 1px rgba(0,0,0,.6);pointer-events:none}
 .rtsrc::before,.rtsrc::after{content:"";position:absolute;left:50%;top:50%;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.45)}
 .rtsrc::before{width:2px;height:10px;margin:-5px 0 0 -1px}.rtsrc::after{width:10px;height:2px;margin:-1px 0 0 -5px}
+.hit .rh{position:absolute;left:50%;top:-34px;width:18px;height:18px;margin-left:-9px;background:var(--solid);border:2.5px solid var(--sel);border-radius:50%;cursor:grab;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.hit .rh::after{content:"";position:absolute;left:50%;top:100%;width:2px;height:13px;margin-left:-1px;background:var(--sel)}
+@media (pointer:coarse){.hit .rh{width:26px;height:26px;margin-left:-13px;top:-42px}.hit .rh::after{height:14px}}
+.trb{display:flex;gap:6px;margin-top:8px}.trb .btn{flex:1;min-width:0;padding:0 6px;justify-content:center;gap:4px}.trb .btn.on{background:var(--ink);color:var(--solid);border-color:var(--ink)}
+.trl{display:block;margin-top:12px}
 .exl[hidden]{display:none}#fileCard label.btn{color:var(--ink);cursor:pointer}
 .exl{display:grid;grid-template-columns:72px 1fr;align-items:center;gap:10px;margin:8px 0}
 .exopt{display:flex;gap:6px}.exopt .btn{flex:1;padding:0 8px;min-width:0}.exopt .btn.on{background:var(--ink);color:var(--solid);border-color:var(--ink)}
@@ -1225,7 +1230,7 @@ function paint(g){
 let raf=0;
 function render(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;paint(ctx);syncOverlay()})}
 function syncOverlay(){
- ov.innerHTML=guides.map(g=>`<i class="guide ${g.v?'v':'h'}" style="${g.v?'left':'top'}:${g.p}%"></i>`).join('')+S.els.map(el=>`<div class="hit${el.id===sel?' on':''}${el.visible?'':' off'}" data-id="${el.id}" style="${hitBox(el)}">${el.id===sel&&el.type!=='raster'?'<i class="rs"></i>':''}</div>`).join('');
+ ov.innerHTML=guides.map(g=>`<i class="guide ${g.v?'v':'h'}" style="${g.v?'left':'top'}:${g.p}%"></i>`).join('')+S.els.map(el=>`<div class="hit${el.id===sel?' on':''}${el.visible?'':' off'}" data-id="${el.id}" style="${hitBox(el)}">${el.id===sel&&el.type!=='raster'?'<i class="rs"></i><i class="rh" title="Tourner (Maj : par 15°)"></i>':''}</div>`).join('');
 }
 
 /* ---------- historique ---------- */
@@ -1364,7 +1369,8 @@ ov.addEventListener('pointerdown',e=>{
  }
  const el=S.els.find(x=>x.id===hit.dataset.id);if(!el)return;
  if(sel!==el.id)select(el.id);
- drag={el,mode:e.target.classList.contains('rs')?'rs':'mv',sx:e.clientX,sy:e.clientY,o:{x:el.x,y:el.y,w:el.w,h:el.h},moved:false,pid:e.pointerId};
+ drag={el,mode:e.target.classList.contains('rh')?'rot':e.target.classList.contains('rs')?'rs':'mv',sx:e.clientX,sy:e.clientY,o:{x:el.x,y:el.y,w:el.w,h:el.h},moved:false,pid:e.pointerId};
+ if(drag.mode==='rot'){const hr=hit.getBoundingClientRect();drag.cx=hr.left+hr.width/2;drag.cy=hr.top+hr.height/2}
  ov.setPointerCapture(e.pointerId);e.preventDefault();
 });
 ov.addEventListener('pointermove',e=>{
@@ -1374,13 +1380,15 @@ ov.addEventListener('pointermove',e=>{
  if(!drag.moved&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<(e.pointerType==='touch'?10:4))return;
  if(!drag.moved){drag.moved=true;$('.sb').classList.add('lift')}
  const r=ov.getBoundingClientRect(),dx=(e.clientX-drag.sx)/r.width*100,dy=(e.clientY-drag.sy)/r.height*100,el=drag.el,o=drag.o;guides=[];
+ if(drag.mode==='rot'){rotDrag(el,e,drag);return}
  if(drag.mode==='mv'&&el.type==='raster'){el.x=+(o.x+dx).toFixed(2);el.y=+(o.y+dy).toFixed(2);render();return}
  if(drag.mode==='rs'&&el.type==='raster')return;
  if(drag.mode==='mv'){
   let x=o.x+dx,y=o.y+dy;
   if(!e.altKey){const s=snapAxis(x,el.w,'x',el);x=s.v;if(s.g!=null)guides.push({v:1,p:s.g});const t=snapAxis(y,el.h,'y',el);y=t.v;if(t.g!=null)guides.push({v:0,p:t.g})}
   el.x=+rubber(x,el.w).toFixed(2);el.y=+rubber(y,el.h).toFixed(2);
- }else if(el.type==='image'&&!e.shiftKey){const k=Math.max(0.05,Math.max((o.w+dx)/o.w,(o.h+dy)/o.h));el.w=+(o.w*k).toFixed(2);el.h=+(o.h*k).toFixed(2)}
+ }else if(el.rot){rotResize(el,o,e,drag,r)}
+ else if(el.type==='image'&&!e.shiftKey){const k=Math.max(0.05,Math.max((o.w+dx)/o.w,(o.h+dy)/o.h));el.w=+(o.w*k).toFixed(2);el.h=+(o.h*k).toFixed(2)}
  else{el.w=+Math.max(1,o.w+dx).toFixed(2);el.h=+Math.max(0.5,o.h+dy).toFixed(2)}
  el.dirty=true;render();
 });
@@ -2206,7 +2214,7 @@ function calcBB(el){
  el.bb=x1<0?null:{x:x0/S.W*100,y:y0/S.H*100,w:(x1-x0+st)/S.W*100,h:(y1-y0+st)/S.H*100};
 }
 function hitBox(el){
- if(el.type!=='raster')return `left:${el.x}%;top:${el.y}%;width:${el.w}%;height:${el.h}%`;
+ if(el.type!=='raster')return `left:${el.x}%;top:${el.y}%;width:${el.w}%;height:${el.h}%${el.rot?`;transform:rotate(${el.rot}deg)`:''}`;
  const b=el.bb;if(!b)return 'display:none';
  return `left:${el.x+b.x}%;top:${el.y+b.y}%;width:${b.w}%;height:${b.h}%`;
 }
@@ -2642,7 +2650,7 @@ function layerCard(el){
  if(!el.mask)h+=`<button class="btn" id="mk-add">${I('mask',16)}Ajouter</button>`+(hasSel?`<button class="btn" id="mk-sel">Depuis la sélection</button>`:'');
  else h+=`<button class="btn" id="mk-edit" aria-pressed="${T.maskEdit}">${T.maskEdit?'Modification…':'Modifier'}</button><button class="btn" id="mk-inv">Inverser</button>${el.type==='raster'?'<button class="btn" id="mk-apply">Appliquer</button>':''}<button class="btn" id="mk-del">Retirer</button>`;
  h+=`</div></div><div class="mrow" style="margin-top:12px">${el.type!=='raster'?`<button class="btn" id="lk-px">${I('raster',16)}Pixelliser</button>`:''}${i>0?`<button class="btn" id="lk-merge">${I('merge',16)}Fusionner vers le bas</button>`:''}</div></section>`;
- return h+fxCard(el);
+ return h+trCard(el)+fxCard(el);
 }
 function shapeCard(el){
  return `<section class="card"><div class="ch"><h2>Forme</h2></div>
@@ -3522,6 +3530,7 @@ function histLabel(a,b){
    const has=k=>ks.includes(k);
    if(has('src'))return e.type==='raster'?`Dessin sur ${nm(e)}`:`Image changée : ${nm(e)}`;
    if(has('text'))return `Texte : ${nm(e)}`;if(has('fx'))return `Effets : ${nm(e)}`;if(has('mask'))return `Masque : ${nm(e)}`;
+   if(ks.some(k=>['rot','flx','fly'].includes(k)))return `Rotation ou miroir : ${nm(e)}`;
    if(ks.every(k=>k==='x'||k==='y'))return `Déplacement : ${nm(e)}`;if(ks.some(k=>k==='w'||k==='h'))return `Taille : ${nm(e)}`;
    if(ks.some(k=>['color','bg','sc'].includes(k)))return `Couleur : ${nm(e)}`;if(ks.some(k=>['op','blend'].includes(k)))return `Calque : ${nm(e)}`;
    if(has('visible'))return `${e.visible?'Afficher':'Masquer'} : ${nm(e)}`;
@@ -3569,6 +3578,85 @@ addEventListener('keydown',e=>{
  if(mod&&k==='0'){stop();setZoom(1);return}
  if(!mod&&e.key==='?'){stop();showKeys();return}
 },true);
+
+/* =====================================================================
+   LOT 6 : ROTATION, MIROIR, ALIGNEMENT, DÉGRADÉ DE COULEURS, REMPLACER UNE COULEUR
+   ===================================================================== */
+/* ---------- deux réglages de plus (même moteur que le lot 3) ---------- */
+const hexRgb=h=>{const n=parseInt(String(h).slice(1),16);return [n>>16&255,n>>8&255,n&255]};
+function rgbHsl(r,g,b){r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;if(mx===mn)return [0,0,l];
+ const d=mx-mn,s=l>.5?d/(2-mx-mn):d/(mx+mn);let h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;return [h*60,s,l]}
+function hslRgb(h,s,l){h=((h%360)+360)%360/360;if(!s)return [l*255,l*255,l*255];const q=l<.5?l*(1+s):l+s-l*s,p=2*l-q,
+ f=t=>{t=(t+1)%1;return 255*(t<1/6?p+(q-p)*6*t:t<.5?q:t<2/3?p+(q-p)*(2/3-t)*6:p)};return [f(h+1/3),f(h),f(h-1/3)]}
+const GMAPS={nb:['#000000','#ffffff'],sepia:['#2b1a0e','#f3e2c3'],duo:['#14213d','#fca311'],rose:['#3a0ca3','#ff8fab'],nuit:['#03071e','#48cae4']};
+FX.splice(FX.findIndex(f=>f.id==='post')+1,0,
+ {id:'gmap',g:'adj',label:'Dégradé de couleurs',ps:[['am','Intensité',0,100,100,' %']],seg:['gm',[['duo','Bleu/or'],['rose','Rose'],['nuit','Nuit'],['sepia','Sépia'],['nb','N&B']],'duo'],
+  px(d,w,h,p){const [a,b]=(GMAPS[p.gm]||GMAPS.duo).map(hexRgb),k=p.am/100,lut=[0,1,2].map(c=>{const t=new Float32Array(256);for(let v=0;v<256;v++)t[v]=a[c]+(b[c]-a[c])*v/255;return t});
+   for(let i=0;i<d.length;i+=4){const y=L8(d,i)|0;d[i]+=(lut[0][y]-d[i])*k;d[i+1]+=(lut[1][y]-d[i+1])*k;d[i+2]+=(lut[2][y]-d[i+2])*k}}},
+ {id:'repl',g:'adj',label:'Remplacer une couleur',ps:[['src','Teinte à changer',0,359,0,'°'],['rg','Étendue',5,90,25,'°'],['to','Nouvelle teinte',0,359,210,'°'],['sa','Saturation',-100,100,0],['li','Luminosité',-100,100,0]],
+  px(d,w,h,p){const sh=p.to-p.src,sf=p.sa/100,lf=p.li/100,inner=p.rg*.55;
+   for(let i=0;i<d.length;i+=4){const [H,S,L]=rgbHsl(d[i],d[i+1],d[i+2]);if(S<.08)continue;
+    let dh=Math.abs(H-p.src)%360;if(dh>180)dh=360-dh;if(dh>=p.rg)continue;
+    const wt=dh<=inner?1:1-(dh-inner)/(p.rg-inner),S2=Math.min(1,Math.max(0,S*(1+sf*wt))),L2=Math.min(1,Math.max(0,L+(lf>0?(1-L):L)*lf*wt*.8));
+    const [r,g,b]=hslRgb(H+sh*wt,S2,L2);d[i]=r;d[i+1]=g;d[i+2]=b}}}
+);
+fxMenu();
+
+/* ---------- rotation et miroir des éléments ---------- */
+const hasTr=el=>el.type!=='raster'&&(((el.rot||0)%360)!==0||el.flx||el.fly);
+const normRot=a=>{a=((a%360)+540)%360-180;return Math.round(a*10)/10};
+const drawBody0=drawBody;
+drawBody=function(g,el){
+ if(!hasTr(el))return drawBody0(g,el);
+ const b=px(el),cx=b.x+b.w/2,cy=b.y+b.h/2;
+ g.save();g.translate(cx,cy);g.rotate((el.rot||0)*Math.PI/180);g.scale(el.flx?-1:1,el.fly?-1:1);g.translate(-cx,-cy);drawBody0(g,el);g.restore();
+};
+/* redimensionner un élément tourné : le coin opposé reste en place */
+function rotResize(el,o,e,drag,r){
+ const W=S.W,H=S.H,t=(el.rot||0)*Math.PI/180,c=Math.cos(t),s=Math.sin(t),R=(x,y)=>[x*c-y*s,x*s+y*c];
+ const dX=(e.clientX-drag.sx)/r.width*W,dY=(e.clientY-drag.sy)/r.height*H,lx=dX*c+dY*s,ly=-dX*s+dY*c;
+ const ow=o.w/100*W,oh=o.h/100*H;let nw=Math.max(W*.01,ow+lx),nh=Math.max(H*.005,oh+ly);
+ if(el.type==='image'&&!e.shiftKey){const k=Math.max(.05,Math.max(nw/ow,nh/oh));nw=ow*k;nh=oh*k}
+ const tl=R(-ow/2,-oh/2),TX=o.x/100*W+ow/2+tl[0],TY=o.y/100*H+oh/2+tl[1],nc=R(nw/2,nh/2);
+ el.w=+(nw/W*100).toFixed(2);el.h=+(nh/H*100).toFixed(2);el.x=+((TX+nc[0]-nw/2)/W*100).toFixed(2);el.y=+((TY+nc[1]-nh/2)/H*100).toFixed(2);
+}
+function rotDrag(el,e,drag){
+ let a=Math.atan2(e.clientY-drag.cy,e.clientX-drag.cx)*180/Math.PI+90;
+ if(e.shiftKey)a=Math.round(a/15)*15;else{const n=Math.round(a/90)*90;if(Math.abs(a-n)<3)a=n}
+ el.rot=normRot(a);el.dirty=true;toast(`Rotation : ${Math.round(el.rot)}°`);render();
+}
+
+/* ---------- carte « Transformer » ---------- */
+function trCard(el){
+ const isR=el.type==='raster',r=normRot(el.rot||0),A=[['l','Gauche','al-l'],['c','Centre','al-c'],['r','Droite','al-r'],['t','Haut','al-t'],['m','Milieu','al-m'],['b','Bas','al-b']];
+ let h=`<section class="card" id="trCard"><div class="ch"><h2>Transformer</h2>${isR?'':`<span class="chip">${r}°</span>`}</div>`;
+ if(!isR)h+=`<label class="fxs"><span>Rotation</span><input type="range" data-tr="rot" min="-180" max="180" step="1" value="${r}" aria-label="Rotation"><b data-trv>${r}°</b></label>
+  <div class="trb"><button class="btn" data-tra="rl" title="Tourner de 90° vers la gauche">${I('rotl',16)}<span>90°</span></button><button class="btn" data-tra="rr" title="Tourner de 90° vers la droite">${I('rotr',16)}<span>90°</span></button><button class="btn${el.flx?' on':''}" data-tra="fh" title="Miroir horizontal" aria-pressed="${!!el.flx}">${I('fliph',16)}</button><button class="btn${el.fly?' on':''}" data-tra="fv" title="Miroir vertical" aria-pressed="${!!el.fly}">${I('flipv',16)}</button></div>
+  <p class="note">Sur l'affiche : poignée ronde du haut pour tourner, Maj pour tourner de 15° en 15°.</p>`;
+ h+=`<span class="pl trl">Aligner sur l'affiche</span><div class="trb al">${A.map(([k,l,ic])=>`<button class="btn" data-tal="${k}" title="${l}" aria-label="Aligner : ${l}">${I(ic,18)}</button>`).join('')}</div></section>`;
+ return h;
+}
+function alignEl(el,k){
+ let x=el.x,y=el.y,w=el.w,h=el.h;
+ if(el.type==='raster'){const b=el.bb;if(!b)return;x=el.x+b.x;y=el.y+b.y;w=b.w;h=b.h}
+ const nx=k==='l'?0:k==='c'?50-w/2:k==='r'?100-w:x,ny=k==='t'?0:k==='m'?50-h/2:k==='b'?100-h:y;
+ el.x=+(el.x+nx-x).toFixed(2);el.y=+(el.y+ny-y).toFixed(2);el.dirty=true;
+}
+$('#props').addEventListener('input',e=>{const t=e.target.closest('[data-tr]');if(!t)return;const el=getSel();if(!el)return;
+ el.rot=normRot(+t.value);el.dirty=true;const v=t.parentElement.querySelector('[data-trv]');if(v)v.textContent=el.rot+'°';render()});
+$('#props').addEventListener('change',e=>{if(e.target.closest('[data-tr]')&&getSel()){commit();buildProps()}});
+$('#props').addEventListener('click',e=>{const b=e.target.closest('[data-tra],[data-tal]');if(!b)return;const el=getSel();if(!el)return;
+ if(b.dataset.tal)alignEl(el,b.dataset.tal);
+ else{const a=b.dataset.tra;if(a==='rl')el.rot=normRot((el.rot||0)-90);else if(a==='rr')el.rot=normRot((el.rot||0)+90);else if(a==='fh')el.flx=!el.flx;else if(a==='fv')el.fly=!el.fly;el.dirty=true}
+ commit();buildProps();render()});
+Object.assign(IC,{
+ 'al-l':'<path d="M4 3v18"/><rect x="7" y="6" width="12" height="4" rx="1"/><rect x="7" y="14" width="7" height="4" rx="1"/>',
+ 'al-c':'<path d="M12 3v18"/><rect x="5" y="6" width="14" height="4" rx="1"/><rect x="8" y="14" width="8" height="4" rx="1"/>',
+ 'al-r':'<path d="M20 3v18"/><rect x="5" y="6" width="12" height="4" rx="1"/><rect x="10" y="14" width="7" height="4" rx="1"/>',
+ 'al-t':'<path d="M3 4h18"/><rect x="6" y="7" width="4" height="12" rx="1"/><rect x="14" y="7" width="4" height="7" rx="1"/>',
+ 'al-m':'<path d="M3 12h18"/><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="8" width="4" height="8" rx="1"/>',
+ 'al-b':'<path d="M3 20h18"/><rect x="6" y="5" width="4" height="12" rx="1"/><rect x="14" y="10" width="4" height="7" rx="1"/>'
+});
 
 async function boot(){
  const fl=document.fonts?Promise.all(['Anton','Inter','Space Grotesk'].map(f=>document.fonts.load(`700 40px "${f}"`))).catch(()=>{}):Promise.resolve();
