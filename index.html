@@ -662,6 +662,23 @@ a{color:var(--sel)}
 .rtsrc{position:absolute;width:24px;height:24px;margin:-12px 0 0 -12px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.6),inset 0 0 0 1px rgba(0,0,0,.6);pointer-events:none}
 .rtsrc::before,.rtsrc::after{content:"";position:absolute;left:50%;top:50%;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.45)}
 .rtsrc::before{width:2px;height:10px;margin:-5px 0 0 -1px}.rtsrc::after{width:10px;height:2px;margin:-1px 0 0 -5px}
+.exl[hidden]{display:none}#fileCard label.btn{color:var(--ink);cursor:pointer}
+.exl{display:grid;grid-template-columns:72px 1fr;align-items:center;gap:10px;margin:8px 0}
+.exopt{display:flex;gap:6px}.exopt .btn{flex:1;padding:0 8px;min-width:0}.exopt .btn.on{background:var(--ink);color:var(--solid);border-color:var(--ink)}
+.exq{display:flex;align-items:center;gap:10px}.exq input{flex:1;accent-color:var(--sel)}.exq b{min-width:44px;text-align:right;font-variant-numeric:tabular-nums}
+.btn.wide{width:100%;justify-content:center;margin-top:4px}
+.urlrow{display:flex;gap:6px;margin-top:8px}.urlrow input{flex:1;min-width:0;height:var(--h);border-radius:12px;border:1px solid var(--edge);background:var(--field);color:var(--ink);padding:0 12px;font:inherit;font-size:14px}
+.lnk{background:none;border:0;color:var(--mute);font:inherit;font-size:13px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:10px 0 0}.lnk:hover{color:var(--ink)}
+.hist{list-style:none;margin:0;padding:0;max-height:260px;overflow:auto;display:grid;gap:2px}
+.hist button{width:100%;display:flex;align-items:center;gap:8px;text-align:left;border:0;background:none;color:var(--ink);font:inherit;font-size:13px;padding:7px 10px;border-radius:10px;cursor:pointer}
+.hist button span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hist button:hover{background:var(--field)}.hist button.on{background:var(--field);font-weight:600}.hist button.fut{color:var(--mute);opacity:.6}
+.hist em{font-style:normal;font-size:11px;color:var(--mute)}
+.kbg{outline:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px 20px;max-height:60vh;overflow:auto}
+.kbg h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:12px 0 4px}
+.kbg dl{display:grid;grid-template-columns:minmax(92px,42%) 1fr;gap:6px 10px;margin:0;font-size:13px;align-items:baseline}.kbg dt{min-width:0}.kbg dd{margin:0;color:var(--mute)}
+kbd{font:600 12px/1 ui-monospace,monospace;background:var(--field);border:1px solid var(--edge);border-radius:6px;padding:3px 6px;display:inline-block;line-height:1.35}
+.pxdlg:has(.kbg){width:min(640px,calc(100vw - 32px))}
 .fxh{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:12px 0 6px;font-weight:600}
 .fxl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.fxl .btn{width:100%;justify-content:flex-start;font-size:13px;padding:9px 12px;white-space:normal;text-align:left;line-height:1.2}
 .fxtop{display:flex;align-items:center;gap:10px}.fxtop b{font-size:15px}
@@ -691,7 +708,7 @@ a{color:var(--sel)}
  <label class="btn" for="file" title="Importer une image" data-i="upload"><span>Importer</span></label>
  <input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
  <button class="btn" id="install" hidden data-i="install" title="Installer l'atelier sur cet appareil"><span>Installer</span></button>
- <button class="btn pri" id="export" title="Exporter en PNG" data-i="download"><span>Exporter</span></button>
+ <button class="btn pri" id="export" title="Exporter (Ctrl+E)" data-i="download"><span>Exporter</span></button>
 </header>
 <main class="app">
  <section class="stage" id="stage">
@@ -742,8 +759,26 @@ a{color:var(--sel)}
    <div class="ch"><h2>Calques</h2><span class="badge" id="nLay"></span><button class="ib addl" id="addRaster" title="Nouveau calque pixel" aria-label="Nouveau calque pixel" data-i="plus"></button></div>
    <ul class="layers" id="layers"></ul>
   </section>
+<section class="card" id="histCard">
+   <div class="ch"><h2>Historique</h2><span class="badge" id="nHist"></span></div>
+   <ul class="hist" id="histList"></ul>
+   <p class="note">Touchez une étape pour revenir à ce moment. Les étapes suivantes restent disponibles tant que vous ne modifiez rien.</p>
+</section>
   </div>
   <div class="panel" data-p="image" id="pn-image" role="tabpanel" aria-label="Image">
+<section class="card" id="fileCard">
+   <div class="ch"><h2>Fichier</h2><span class="chip" id="exDim"></span></div>
+   <div class="exl"><span class="pl">Format</span><div class="exopt" role="group" aria-label="Format d'export"><button class="btn" data-ex-fmt="png">PNG</button><button class="btn" data-ex-fmt="jpg">JPG</button><button class="btn" data-ex-fmt="webp">WebP</button></div></div>
+   <div class="exl" id="exQrow"><label class="pl" for="exQ">Qualité</label><div class="exq"><input type="range" id="exQ" min="40" max="100" step="1"><b id="exQv"></b></div></div>
+   <div class="exl"><span class="pl">Taille</span><div class="exopt" role="group" aria-label="Taille d'export"><button class="btn" data-ex-sc="0.5">½</button><button class="btn" data-ex-sc="1">Réelle</button><button class="btn" data-ex-sc="2">×2</button></div></div>
+   <p class="note" id="exNote"></p>
+   <button class="btn pri wide" id="exGo" data-i="download"><span>Exporter l'affiche</span></button>
+   <div class="two" style="margin-top:8px"><button class="btn" id="prSave" title="Ctrl + S">Enregistrer le projet</button><label class="btn" for="prFile" title="Ctrl + Maj + O">Ouvrir un projet</label></div>
+   <input type="file" id="prFile" accept=".atelier,application/json" hidden>
+   <div class="urlrow"><input type="url" id="urlIn" placeholder="Coller le lien d'une image (https://…)" aria-label="Lien d'une image" inputmode="url" autocomplete="off"><button class="btn" id="urlGo">Ouvrir</button></div>
+   <button class="lnk" id="kbHelp">Raccourcis clavier (touche ?)</button>
+   <div class="status" id="exStatus"></div>
+</section>
 <section class="card">
    <div class="ch"><h2>Image</h2><span class="chip" id="docSize"></span></div>
    <div class="tiles">
@@ -1195,9 +1230,9 @@ function syncOverlay(){
 
 /* ---------- historique ---------- */
 const snap=()=>JSON.stringify(S);
-function commit(){if(cur)hist.push(cur);if(hist.length>80)hist.shift();fut=[];cur=snap();updUndo();autosave();pxGC()}
+function commit(){const prev=cur;if(cur)hist.push(cur);if(hist.length>80)hist.shift();fut=[];cur=snap();try{HL.set(cur,histLabel(prev,cur))}catch(e){}updUndo();autosave();pxGC()}
 function restore(s){S=JSON.parse(s);syncBase();if(!S.els.find(e=>e.id===sel))sel=null;syncControls();buildLayers();buildProps();render()}
-function updUndo(){$('#undo').disabled=!hist.length;$('#redo').disabled=!fut.length}
+function updUndo(){$('#undo').disabled=!hist.length;$('#redo').disabled=!fut.length;try{histRender()}catch(e){}}
 function undo(){if(!hist.length)return;fut.push(cur);cur=hist.pop();restore(cur);updUndo()}
 function redo(){if(!fut.length)return;hist.push(cur);cur=fut.pop();restore(cur);updUndo()}
 
@@ -3379,6 +3414,161 @@ P3.addEventListener('change',e=>{if(e.target.dataset.lfx&&e.target.type!=='check
 fxMenu();
 $('#fxCard').addEventListener('pointerenter',fxLabel);$('#fxCard').addEventListener('focusin',fxLabel);
 document.querySelectorAll('[data-p="image"],[data-mt="image"]').forEach(b=>b.addEventListener('click',()=>setTimeout(fxLabel,0)));
+
+/* =====================================================================
+   LOT 5 : FICHIERS ET CONFORT
+   Export PNG / JPG / WebP (qualité, taille), fichier projet .atelier,
+   ouverture d'une image depuis un lien, historique cliquable,
+   raccourcis clavier et leur aide (touche ?).
+   ===================================================================== */
+const EX=Object.assign({fmt:'png',q:92,scale:1},store.get('atelier.export',{}));
+const EXT={png:['image/png','png','PNG'],jpg:['image/jpeg','jpg','JPG'],webp:['image/webp','webp','WebP']};
+const saveEx=()=>{store.set('atelier.export',EX);exSync()};
+/* rendu de l'affiche au format choisi */
+async function renderExport(s,fmt=EX.fmt,q=EX.q,scale=EX.scale){
+ const saved=S,c=document.createElement('canvas');
+ try{S=JSON.parse(s);c.width=S.W;c.height=S.H;paint(c.getContext('2d'))}finally{S=saved}
+ let out=c;const W=Math.max(1,Math.round(c.width*scale)),H=Math.max(1,Math.round(c.height*scale));
+ if(scale!==1||fmt==='jpg'){out=document.createElement('canvas');out.width=W;out.height=H;const g=out.getContext('2d');
+  if(fmt==='jpg'){g.fillStyle='#ffffff';g.fillRect(0,0,W,H)}g.imageSmoothingQuality='high';
+  /* réduction par paliers : plus net qu'un seul redimensionnement */
+  let src=c;while(src.width/2>W&&src.height/2>H){const t=document.createElement('canvas');t.width=Math.round(src.width/2);t.height=Math.round(src.height/2);const tg=t.getContext('2d');tg.imageSmoothingQuality='high';tg.drawImage(src,0,0,t.width,t.height);src=t}
+  g.drawImage(src,0,0,W,H)}
+ const blob=await new Promise(r=>out.toBlob(r,EXT[fmt][0],fmt==='png'?undefined:q/100));
+ if(!blob)throw {code:'http',message:'Ce navigateur ne sait pas créer ce format. Essayez PNG ou JPG.'};
+ if(fmt==='webp'&&blob.type!=='image/webp')throw {code:'http',message:'Ce navigateur ne sait pas créer du WebP (Safari ancien). Choisissez JPG ou PNG.'};
+ return {blob,W,H};
+}
+async function exportNow(btn){
+ const b=btn||$('#exGo');try{b&&busy(b,true);const {blob,W,H}=await renderExport(snap());
+  const r=await saveFiles([{blob,name:`${fileSlug()}${vIdx>=0?'-variante-'+(vIdx+1):''}.${EXT[EX.fmt][1]}`}]);
+  if(r!=='abort'){const kb=blob.size>1e6?(blob.size/1e6).toFixed(1)+' Mo':Math.round(blob.size/1e3)+' Ko';status('#exStatus',`Affiche exportée : ${EXT[EX.fmt][2]}, ${W} × ${H} px, ${kb}.`,'ok');status('#miscStatus','Affiche exportée.','ok')}}
+ catch(e){status('#exStatus',errMsg(e),'err')}finally{b&&busy(b,false)}
+}
+function exSync(){
+ const c=$('#fileCard');if(!c)return;
+ c.querySelectorAll('[data-ex-fmt]').forEach(b=>b.classList.toggle('on',b.dataset.exFmt===EX.fmt));
+ c.querySelectorAll('[data-ex-sc]').forEach(b=>b.classList.toggle('on',+b.dataset.exSc===EX.scale));
+ const q=$('#exQ');q.value=EX.q;$('#exQv').textContent=EX.q+' %';$('#exQrow').hidden=EX.fmt==='png';
+ $('#exDim').textContent=`${Math.round(S.W*EX.scale)} × ${Math.round(S.H*EX.scale)} px`;
+ $('#exNote').textContent=EX.fmt==='png'?'PNG : qualité maximale, garde la transparence.':EX.fmt==='jpg'?'JPG : fichier léger, idéal pour WhatsApp et Facebook. Fond blanc sous les zones transparentes.':'WebP : encore plus léger, garde la transparence. Lu par la plupart des sites et applis.';
+ const e=$('#export');if(e)e.title=`Exporter en ${EXT[EX.fmt][2]} (Ctrl+E)`;
+}
+const tooBig=()=>EX.scale===2&&Math.max(S.W,S.H)*2>8192;
+
+/* ---------- fichier projet : tout le travail dans un seul fichier ---------- */
+const blobToData=b=>new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(f.result);f.onerror=j;f.readAsDataURL(b)});
+async function saveProject(btn){
+ const b=btn||$('#prSave');try{b&&busy(b,true);
+  const bb=await (S.baseAlpha?toBlob(base):toBlob(base,'image/jpeg',0.95));
+  const used=new Set(),scan=s=>{try{for(const e of JSON.parse(s).els){if(e.src&&e.src!=='brandlogo')used.add(e.src);if(e.mask)used.add(e.mask)}}catch(e){}};
+  scan(cur);variants.forEach(v=>scan(v.snap));if(variants.orig)scan(variants.orig);
+  const pics={};for(const id of used)if(imgs[id])pics[id]=await blobToData(imgBlobs[id]||await toBlob(imgs[id]));
+  const pr={format:'atelier-affiche',v:1,t:Date.now(),base:await blobToData(bb),S:cur,pics,variants:variants.map(v=>({snap:v.snap,titre:v.titre,principe:v.principe})),orig:variants.orig||null,vIdx,sug:sugData};
+  const blob=new Blob([JSON.stringify(pr)],{type:'application/json'});
+  const r=await saveFiles([{blob,name:`${fileSlug()}.atelier`}]);
+  if(r!=='abort')status('#exStatus',`Projet enregistré (${blob.size>1e6?(blob.size/1e6).toFixed(1)+' Mo':Math.max(1,Math.round(blob.size/1e3))+' Ko'}). Rouvrez-le avec « Ouvrir un projet » : calques, effets et variantes reviennent.`,'ok');
+ }catch(e){status('#exStatus',errMsg(e),'err')}finally{b&&busy(b,false)}
+}
+async function openProject(f){
+ if(!f)return;
+ try{
+  const pr=JSON.parse(await f.text());if(pr.format!=='atelier-affiche'||!pr.base||!pr.S)throw new Error('format');
+  const toB=d=>fetch(d).then(r=>r.blob()),pics={};for(const id in pr.pics||{})pics[id]=await toB(pr.pics[id]);
+  await IDB.set('session',{v:1,t:pr.t||Date.now(),base:await toB(pr.base),S:pr.S,variants:pr.variants||[],orig:pr.orig||null,vIdx:pr.vIdx??-1,sug:pr.sug||null,pics});
+  for(const k in imgBlobs)delete imgBlobs[k];baseBlob=null;pxReset();
+  if(!await restoreSession())throw new Error('lecture');
+  status('#exStatus','Projet ouvert : vous reprenez exactement où vous en étiez.','ok');
+ }catch(e){console.warn(e);status('#exStatus','Ce fichier n\'est pas un projet de l\'atelier (.atelier) ou il est abîmé.','err')}
+}
+/* ---------- image depuis un lien ---------- */
+async function openUrl(u){
+ u=String(u||'').trim();if(!u)return;
+ if(!/^https?:\/\//i.test(u)){status('#exStatus','Collez une adresse qui commence par https://','err');return}
+ const b=$('#urlGo');busy(b,true);status('#exStatus','Téléchargement de l\'image…');
+ try{
+  const r=await fetch(u,{mode:'cors',credentials:'omit',referrerPolicy:'no-referrer'});
+  if(!r.ok)throw {why:`le site répond « ${r.status} »`};
+  const bl=await r.blob();if(!/^image\//.test(bl.type))throw {why:'le lien ne mène pas à une image (copiez l\'adresse de l\'image elle-même : clic droit sur l\'image, « Copier l\'adresse de l\'image »)'};
+  await useFile(new File([bl],'image-du-lien',{type:bl.type}));$('#urlIn').value='';status('#exStatus','Image ouverte depuis le lien.','ok');
+ }catch(e){status('#exStatus',e.why?`Impossible d'ouvrir ce lien : ${e.why}.`:'Ce site interdit qu\'une autre page lise ses images. Enregistrez l\'image sur votre appareil puis « Importer », ou copiez l\'image et collez-la ici (Ctrl+V).','err')}
+ finally{busy(b,false)}
+}
+/* ---------- carte « Fichier » ---------- */
+$('#fileCard').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.exFmt){EX.fmt=b.dataset.exFmt;saveEx()}
+ else if(b.dataset.exSc){EX.scale=+b.dataset.exSc;saveEx();if(tooBig())status('#exStatus','Attention : plus de 8000 px de côté, certains téléphones refusent un fichier aussi grand.','err')}
+ else if(b.id==='exGo')exportNow(b);else if(b.id==='prSave')saveProject(b);else if(b.id==='urlGo')openUrl($('#urlIn').value);else if(b.id==='kbHelp')showKeys()});
+$('#exQ').addEventListener('input',e=>{EX.q=+e.target.value;$('#exQv').textContent=EX.q+' %'});$('#exQ').addEventListener('change',saveEx);
+$('#prFile').addEventListener('change',e=>{openProject(e.target.files[0]);e.target.value=''});
+$('#urlIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();openUrl(e.target.value)}});
+/* le bouton Exporter du haut utilise le format choisi (PNG par défaut, comme avant) */
+$('#export').onclick=()=>exportNow($('#export'));
+exSync();
+
+/* ---------- historique cliquable ---------- */
+const HL=new Map();
+function histLabel(a,b){
+ try{
+  if(!a)return 'Ouverture';const A=JSON.parse(a),B=JSON.parse(b),nm=e=>e.type==='raster'?`« ${e.role} »`:(e.text?`« ${String(e.text).replace(/\n/g,' ').slice(0,18)} »`:e.role);
+  if(A.W!==B.W||A.H!==B.H)return `Taille de l'image : ${B.W} × ${B.H}`;
+  if(A.baseRev!==B.baseRev)return 'Photo modifiée';
+  const ia=new Map(A.els.map(e=>[e.id,e])),ib=new Map(B.els.map(e=>[e.id,e]));
+  const add=B.els.filter(e=>!ia.has(e.id)),del=A.els.filter(e=>!ib.has(e.id));
+  if(add.length&&del.length)return add.length===1?`Fusion ou pixellisation : ${nm(add[0])}`:'Calques modifiés';
+  if(add.length)return add.length>2?`${add.length} calques créés`:`Ajout : ${nm(add[0])}`;
+  if(del.length)return `Suppression : ${nm(del[0])}`;
+  for(const e of B.els){const o=ia.get(e.id);if(!o)continue;const ks=Object.keys({...o,...e}).filter(k=>JSON.stringify(o[k])!==JSON.stringify(e[k])&&k!=='dirty');if(!ks.length)continue;
+   const has=k=>ks.includes(k);
+   if(has('src'))return e.type==='raster'?`Dessin sur ${nm(e)}`:`Image changée : ${nm(e)}`;
+   if(has('text'))return `Texte : ${nm(e)}`;if(has('fx'))return `Effets : ${nm(e)}`;if(has('mask'))return `Masque : ${nm(e)}`;
+   if(ks.every(k=>k==='x'||k==='y'))return `Déplacement : ${nm(e)}`;if(ks.some(k=>k==='w'||k==='h'))return `Taille : ${nm(e)}`;
+   if(ks.some(k=>['color','bg','sc'].includes(k)))return `Couleur : ${nm(e)}`;if(ks.some(k=>['op','blend'].includes(k)))return `Calque : ${nm(e)}`;
+   if(has('visible'))return `${e.visible?'Afficher':'Masquer'} : ${nm(e)}`;
+   return `Modification : ${nm(e)}`}
+  if(A.els.map(e=>e.id).join()!==B.els.map(e=>e.id).join())return 'Ordre des calques';
+  if(JSON.stringify([A.adj,A.tint,A.bg,A.mode])!==JSON.stringify([B.adj,B.tint,B.bg,B.mode]))return 'Couleurs de l\'affiche';
+  return 'Modification';
+ }catch(e){return 'Modification'}
+}
+let histT=0;
+function histRender(){
+ clearTimeout(histT);histT=setTimeout(()=>{
+  exSync();const ul=$('#histList');if(!ul)return;const all=[...hist,cur,...[...fut].reverse()],ci=hist.length;
+  const keep=new Set(all);for(const k of HL.keys())if(!keep.has(k))HL.delete(k);
+  const from=Math.max(0,all.length-60);
+  ul.innerHTML=all.slice(from).map((s,j)=>{const i=j+from;return `<li><button data-h="${i}" class="${i===ci?'on':i>ci?'fut':''}"${i===ci?' aria-current="step"':''}><span>${esc(HL.get(s)||(i===0?'Ouverture':'Modification'))}</span>${i===ci?'<em>actuel</em>':''}</button></li>`}).join('');
+  $('#nHist').textContent=all.length;const on=ul.querySelector('.on');if(on)on.scrollIntoView({block:'nearest'});
+ },60);
+}
+$('#histList').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;const i=+b.dataset.h,ci=hist.length;if(i===ci)return;
+ if(i<ci){while(hist.length>i){fut.push(cur);cur=hist.pop()}}else{let n=i-ci;while(n--&&fut.length){hist.push(cur);cur=fut.pop()}}
+ restore(cur);updUndo();toast('Retour à l\'étape : '+(HL.get(cur)||'Modification'))});
+
+/* ---------- raccourcis clavier ---------- */
+const KEYS=[
+ ['Fichier',[['Ctrl + O','Importer une image'],['Ctrl + Maj + O','Ouvrir un projet'],['Ctrl + S','Enregistrer le projet'],['Ctrl + E','Exporter l\'affiche'],['Ctrl + V','Coller une image']]],
+ ['Édition',[['Ctrl + Z','Annuler'],['Ctrl + Y','Rétablir (ou Ctrl + Maj + Z)'],['Suppr','Supprimer l\'élément ou effacer la sélection'],['Flèches','Déplacer l\'élément (Maj : plus loin)'],['Échap','Désélectionner, arrêter l\'IA']]],
+ ['Sélection',[['Ctrl + A','Tout sélectionner'],['Ctrl + D','Désélectionner'],['Ctrl + Maj + I','Inverser la sélection'],['Ctrl + J','Copier la sélection en calque'],['Maj / Alt + tracé','Ajouter / retirer de la sélection']]],
+ ['Outils',[...TOOLS.filter(t=>t!=='|'&&t.key).map(t=>[t.key.toUpperCase(),t.label]),['[ et ]','Taille du pinceau'],['X','Inverser les deux couleurs'],['Alt + clic','Pipette (pinceau), source (tampon)']]],
+ ['Affichage',[['Ctrl + molette','Zoomer'],['Ctrl + + / Ctrl + −','Zoomer / dézoomer'],['Ctrl + 0','Ajuster à l\'écran'],['?','Cette aide']]]
+];
+function showKeys(){
+ openDlg('Raccourcis clavier',`<div class="kbg">${KEYS.map(([t,l])=>`<section><h3>${t}</h3><dl>${l.map(([k,v])=>`<dt><kbd>${esc(k)}</kbd></dt><dd>${esc(v)}</dd>`).join('')}</dl></section>`).join('')}</div><p class="note">Sur Mac, Cmd remplace Ctrl.</p>`,null,'Fermer');
+ const cb=dlg.querySelector('[value=cancel]');cb.style.display='none';dlg.querySelector('[value=ok]').focus();dlg.addEventListener('close',()=>{cb.style.display=''},{once:true});
+}
+addEventListener('keydown',e=>{
+ if(dlg.open)return;const inField=/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName),mod=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();
+ const stop=()=>{e.preventDefault();e.stopImmediatePropagation()};
+ if(mod&&k==='s'){stop();saveProject();return}
+ if(mod&&k==='e'){stop();exportNow($('#export'));return}
+ if(mod&&k==='o'){stop();(e.shiftKey?$('#prFile'):$('#file')).click();return}
+ if(inField)return;
+ if(mod&&(k==='+'||k==='='||k==='add')){stop();setZoom(zoom*1.25);return}
+ if(mod&&(k==='-'||k==='subtract')){stop();setZoom(zoom/1.25);return}
+ if(mod&&k==='0'){stop();setZoom(1);return}
+ if(!mod&&e.key==='?'){stop();showKeys();return}
+},true);
 
 async function boot(){
  const fl=document.fonts?Promise.all(['Anton','Inter','Space Grotesk'].map(f=>document.fonts.load(`700 40px "${f}"`))).catch(()=>{}):Promise.resolve();
